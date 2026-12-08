@@ -1,0 +1,6 @@
+#!/bin/sh
+# The value scan over a folder that is a git repo at a commit:
+#   tree-scan FOLDER@REF
+# It runs the core's tree scan against the whole map and prints, per ref,
+# "| items scanned N | hits N" and one line per hit. Exit 0 with no hit.
+exec python3 -I "${SECOPS_CORE_REPO:-$HOME/lab/secops-agent-core}/tools/prepush" --tree "$@"

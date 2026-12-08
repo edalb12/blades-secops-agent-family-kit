@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "triage-agent"
+version = "0.1.0.dev0"
+description = "Triage-Agent: one alert in, a verdict with evidence out (SecOps-Agent Family)"
+requires-python = ">=3.12"
+dependencies = [
+  "secops-agent-core[store]==0.4.10",
+  "jsonschema==4.26.0",
+]
+
+[tool.setuptools]
+packages = ["triage_agent", "triage_agent.schemas"]
+
+[tool.setuptools.package-data]
+"triage_agent.schemas" = ["*.schema.json"]

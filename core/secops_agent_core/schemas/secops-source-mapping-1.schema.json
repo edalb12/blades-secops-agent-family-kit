@@ -1,0 +1,391 @@
+{
+ "$id": "secops-source-mapping/1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "description": "Shape of a source mapping by record type. The actions, fields, precisions and references it names are checked against the field table when it loads.",
+ "properties": {
+  "autostart_keys": {
+   "items": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "defaults": {
+   "additionalProperties": false,
+   "properties": {
+    "fields": {
+     "additionalProperties": {
+      "minLength": 1,
+      "type": [
+       "string",
+       "object"
+      ]
+     },
+     "type": "object"
+    },
+    "identity": {
+     "additionalProperties": {
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "user",
+         "service",
+         "machine"
+        ]
+       },
+       "name": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "realm": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "type": "object"
+    },
+    "identity_fields": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "names_compare": {
+     "enum": [
+      "fold",
+      "spelled"
+     ]
+    },
+    "null_sids": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "placeholders": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "ref": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "type": "array"
+    }
+   },
+   "required": [
+    "placeholders",
+    "null_sids",
+    "names_compare",
+    "ref",
+    "identity_fields",
+    "fields",
+    "identity"
+   ],
+   "type": "object"
+  },
+  "format": {
+   "const": "secops-source-mapping/1"
+  },
+  "id": {
+   "minLength": 1,
+   "type": "string"
+  },
+  "integrations": {
+   "additionalProperties": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "type": "object"
+  },
+  "needs": {
+   "additionalProperties": {
+    "additionalProperties": false,
+    "properties": {
+     "actions": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "fields": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "actions",
+     "fields"
+    ],
+    "type": "object"
+   },
+   "type": "object"
+  },
+  "reads": {
+   "items": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "record_types": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "channel": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "code": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "dataset": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "fields": {
+      "additionalProperties": {
+       "minLength": 1,
+       "type": [
+        "string",
+        "object"
+       ]
+      },
+      "type": "object"
+     },
+     "id": {
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+     },
+     "identity": {
+      "additionalProperties": {
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "user",
+          "service",
+          "machine"
+         ]
+        },
+        "name": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "realm": {
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "object"
+     },
+     "identity_fields": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "needs": {
+      "additionalProperties": {
+       "items": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "type": "object"
+     },
+     "outcome": {
+      "enum": [
+       "success",
+       "failure",
+       "unknown"
+      ]
+     },
+     "provider": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "ref": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "split": {
+      "additionalProperties": false,
+      "properties": {
+       "default": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "field": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "values": {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       }
+      },
+      "required": [
+       "field",
+       "values",
+       "default"
+      ],
+      "type": "object"
+     },
+     "time": {
+      "additionalProperties": false,
+      "properties": {
+       "precision": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "precision"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "dataset",
+     "channel",
+     "code",
+     "time",
+     "needs"
+    ],
+    "type": "object"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "samples": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "column": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "field": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "field",
+     "column"
+    ],
+    "type": "object"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "sigma": {
+   "additionalProperties": false,
+   "properties": {
+    "exact_fields": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "field_overrides": {
+     "additionalProperties": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "object"
+    },
+    "registry": {
+     "additionalProperties": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "type": "object"
+    },
+    "registry_dataset": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "registry_dataset",
+    "registry",
+    "field_overrides",
+    "exact_fields"
+   ],
+   "type": "object"
+  },
+  "source": {
+   "minLength": 1,
+   "type": "string"
+  }
+ },
+ "required": [
+  "format",
+  "id",
+  "source",
+  "integrations",
+  "needs",
+  "defaults",
+  "record_types",
+  "reads",
+  "autostart_keys",
+  "samples",
+  "sigma"
+ ],
+ "type": "object"
+}

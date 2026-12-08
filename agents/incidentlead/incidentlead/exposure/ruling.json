@@ -1,0 +1,5 @@
+{
+ "about": "The devices the exposure tape may ask for, by name. Nothing else in the tenant is ever asked for. Empty until you name your own.",
+ "devices": [],
+ "not_covered_note": "Not in the Defender tenant, so not looked at: no finding here means not checked, never clean."
+}

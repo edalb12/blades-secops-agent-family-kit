@@ -1,0 +1,9 @@
+{
+ "format": "incidentlead-recordings/1",
+ "note": "Each recording's ID and its case. `live` is the live track's own entry. Add one line per recording of your own.",
+ "recordings": {
+  "live": "live"
+ },
+ "titles": {},
+ "titles_note": "A recording's title for the report, by its ID. Optional."
+}

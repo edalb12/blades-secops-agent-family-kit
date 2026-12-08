@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""The agents' work as it happens, in a terminal.
+
+Read-only. It follows the current run's events.jsonl, the same file the
+console page reads, and prints one short line per event: the time, which
+agent, what it did. It starts nothing, writes nothing, and reads no key,
+token or address file. When the console moves to a new run (a reset, a
+launch), it follows the new one.
+
+  agent-feed                 the recorded console's run
+  agent-feed --track live    the live console's run
+  agent-feed --run ID        one run, by its ID, to its end
+  options: --utc (times in UTC), --no-color,
+           --checks (show the console's own checks too)
+
+Folders as the console's own: DEMO_STATE or
+~/.local/state/incidentlead-demo, DEMO_RUNS or ~/lab/demo-runs, each
+with -live added on the live track. Standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+RUN_ID = re.compile(r"\d{8}T\d{6}Z")
+CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+LOCAL_TZ = os.environ.get("DEMO_DISPLAY_ZONE", "UTC")
+
+AGENT = {"attack": "ATTACKER", "detection": "ELASTIC", "hunt": "THREATHUNTER",
+         "rule": "DETECTION", "report": "INCIDENTLEAD", "system": "CONSOLE"}
+COLOR = {"ATTACKER": "31", "ELASTIC": "33", "DFIR-AGENT": "36", "THREATHUNTER": "35",
+         "DETECTION": "34", "INCIDENTLEAD": "32", "CONSOLE": "90", "LAB KIT": "90",
+         "ACTIVITY": "33"}
+
+
+def clean(x, limit=400):
+    """A value as plain text on one line: no control character, no break."""
+    s = x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)
+    return CTRL.sub(" ", s).strip()[:limit]
+
+
+def folders(track):
+    home = Path(os.path.expanduser("~"))
+    tail = "" if track == "recorded" else f"-{track}"
+    state = os.environ.get("DEMO_STATE") or str(home / ".local/state/incidentlead-demo")
+    runs = os.environ.get("DEMO_RUNS") or str(home / "lab/demo-runs")
+    return Path(state + tail), Path(runs + tail)
+
+
+def current(state):
+    try:
+        rid = (state / "current").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return rid if RUN_ID.fullmatch(rid) else None
+
+
+def agent_of(e):
+    st, src = e.get("stage"), str(e.get("src") or "")
+    if st == "investigation":
+        return "DFIR-AGENT" if "dfir" in src or e.get("kind") in ("mode", "verdict") \
+            else "INCIDENTLEAD"
+    if st == "attack" and (e.get("f") or {}).get("name_source") == "kit":
+        return "LAB KIT"
+    return AGENT.get(st, clean(st or "?", 12).upper())
+
+
+def secs(x):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return ""
+    return f"{x:.1f} s" if x < 60 else f"{int(x // 60)} m {int(x % 60)} s"
+
+
+def words(e, live):
+    """(text, strong, second line or None) for one event; None to skip it."""
+    st, k, f = e.get("stage"), e.get("kind"), e.get("f") or {}
+    state = e.get("state")
+    g = lambda key, d="": clean(f.get(key, d)) if f.get(key) not in (None, "") else d  # noqa: E731
+    if (state == "failed" and k not in ("step", "gate")) or k == "failed":
+        return f"FAILED: {g('reason') or g('text') or g('name') or clean(k)}", True, None
+    if st == "system":
+        if k == "run_started":
+            return f"run {g('run_id')} started ({g('track', 'recorded')} track)", False, None
+        if k == "check":
+            return f"check: {g('name')}: {'ok' if f.get('ok') else 'NOT ok'} {g('detail')}", \
+                False, None
+    if st == "attack":
+        if k == "launched":
+            how = "live attack" if f.get("mode") == "live" or live else "recorded activity"
+            return (f"{how} launched on {g('host', 'the host')}"
+                    + (f" (snapshot {g('snapshot')})" if f.get("snapshot") else "")), True, None
+        if k == "action":
+            if f.get("step") == "noted":
+                return None
+            cmd = f.get("cmd")
+            return g("name") or g("step"), False, ("$ " + clean(cmd, 2000)) if cmd else None
+        if k == "done":
+            bits = [f"{g('steps')} steps" if f.get("steps") is not None else "",
+                    f"{g('failed', '0')} failed" if f.get("failed") is not None else "",
+                    f"{g('events')} events sent to Elastic" if f.get("events") else "",
+                    secs(f.get("duration_s")) if f.get("duration_s") else ""]
+            return "finished" + (": " + ", ".join(b for b in bits if b)
+                                 if any(bits) else ""), True, None
+    if st == "detection":
+        if k == "watching":
+            return f"rule armed: {g('rule')} (checked every {g('interval', '?')})", False, None
+        if k == "alert":
+            return (f"ALERT: {g('rule')} | severity {g('severity', '?')} | "
+                    f"host {g('host', '?')}"), True, None
+        if k == "related":
+            return f"alerts from this rule so far: {g('count', '?')}", False, None
+    if st == "investigation":
+        if k == "watching":
+            return f"watching Elastic for alerts, every {g('every_s', '?')} s", False, None
+        if k == "pickup":
+            return f"picked up the alert {secs(f.get('after_s'))} after it was raised", \
+                True, None
+        if k == "decided":
+            why = {"quiet": "the alerts stopped", "cap": "the wait reached its limit"}
+            return (f"{why.get(f.get('how'), 'decided')}: investigating now, "
+                    f"{secs(f.get('after_s'))} after the first alert"), True, None
+        if k == "request":
+            return f"incident {g('incident')} opened (request {g('id')})", False, None
+        if k == "wait":
+            return g("text", "waiting"), False, None
+        if k == "mode":
+            calls = f.get("calls") or f.get("model_calls")
+            cost = f"${float(f['cost']):.4f}" if isinstance(f.get("cost"), (int, float)) else ""
+            if f.get("how") == "live_run":
+                bits = [g("model"), f"{calls} model calls" if calls else "", cost,
+                        secs(f.get("duration_s"))]
+                return "investigation done, live model: " + ", ".join(b for b in bits if b), \
+                    False, None
+            bits = [g("model"), f"{calls} model calls when recorded" if calls else "",
+                    f"{cost} when recorded" if cost else ""]
+            return ("investigation done from the model's recorded answers, no model call now: "
+                    + ", ".join(b for b in bits if b)), False, None
+        if k == "verdict":
+            return (f"VERDICT: {g('kind') or g('verdict')}", True,
+                    clean(f.get("reason") or "", 2000) or None)
+    if k == "hop":
+        if f.get("hop") in ("path", "exposure"):
+            return None
+        to = g("agent") or g("hop")
+        if state == "running":
+            return f"hand-off to {to}", True, None
+        res = (g("result") or clean(state or "")).replace("not_run", "not run")
+        return f"hand-off to {to}: {res}" + (f" ({g('note')})" if f.get("note") else ""), \
+            False, None
+    if k == "step":
+        tool = g("tool") or g("step")
+        if not live and (tool == "model" or g("text").startswith("The model")):
+            tool += ", recorded answer"
+        return (f"{g('n', '-'):>2}  " + (f"[{tool}] " if tool else "") + g("text")
+                + (f" -> {g('detail')}" if f.get("detail") else "")
+                + (" (did not pass)" if state == "failed" else "")), False, None
+    if st == "rule":
+        if k == "request":
+            bits = [f"finding {g('finding')}" if f.get("finding") is not None else "",
+                    g("behaviour"), f"({g('technique')})" if f.get("technique") else ""]
+            what = " ".join(x for x in bits if x)
+            return ("rule request received" + (f": {what}" if what else
+                                               f" ({g('template')})" if f.get("template") else "")), \
+                False, None
+        if k == "gate":
+            ok = f.get("state") == "passed"
+            return ("GATE: the rule passed every test" if ok else
+                    f"GATE: the rule did not pass ({g('problems', '?')} problems): not proposed"), \
+                True, g("reason") or None
+        if k == "reply":
+            return (f"rule reply: {g('status', '?')}"
+                    + (f", {g('outcome')}" if f.get("outcome") else "")), True, g("title") or None
+    if st == "hunt":
+        if k == "request":
+            n = len(f.get("indicators") or [])
+            return f"hunt request received: {n} indicators ({g('template')})", False, None
+        if k == "reply":
+            return f"hunt reply: {g('status', '?')} ({g('hunt')})", True, None
+    if st == "report":
+        if k == "writing":
+            return "writing the post-incident report (by code, no model)", False, None
+        if k == "ready":
+            return f"REPORT READY: {g('id')}, {g('pages', '?')} pages", True, None
+        if k == "closed":
+            return "CLOSED, no incident report: " + g("reason"), True, g("note") or None
+    return f"{clean(st or '?')}/{clean(k or '?')} {clean(f, 200)}", False, None
+
+
+class Out:
+    def __init__(self, color, utc):
+        self.color, self.utc = color, utc
+        self.tz = timezone.utc
+        if not utc:
+            try:
+                from zoneinfo import ZoneInfo
+                self.tz = ZoneInfo(LOCAL_TZ)
+            except Exception:
+                self.utc = True
+
+    def when(self, at):
+        try:
+            t = datetime.fromisoformat(str(at).replace("Z", "+00:00")).astimezone(self.tz)
+        except ValueError:
+            return "--:--:--"
+        return t.strftime("%H:%M:%S") + ("Z" if self.utc else "")
+
+    def paint(self, s, code):
+        return f"\x1b[{code}m{s}\x1b[0m" if self.color else s
+
+    def line(self, at, who, text, strong=False, second=None):
+        width = max(60, shutil.get_terminal_size((120, 40)).columns)
+        head = f"{self.when(at)}  {who:<12}  "
+        room = width - len(head)
+        body = text if len(text) <= room else text[:room - 1] + "…"
+        code = COLOR.get(who, "0")
+        print(self.paint(head, code) + self.paint(body, "1;" + code if strong else "0"),
+              flush=True)
+        if second:
+            pad = " " * len(head)
+            s = second if len(second) <= room else second[:room - 1] + "…"
+            print(pad + self.paint(s, "2"), flush=True)
+
+    def rule(self, text):
+        print(self.paint(f"--- {text} ---", "90"), flush=True)
+
+
+def follow(path, out, live, checks, stop_when, to_end=False):
+    """Print PATH's events as they are written, until stop_when() is true;
+    to_end: also stop after the run's last line (the report, or a close)."""
+    pos, buf, benign = 0, b"", False
+    while True:
+        try:
+            with open(path, "rb") as fh:
+                fh.seek(pos)
+                chunk = fh.read()
+                pos = fh.tell()
+        except OSError:
+            chunk = b""
+        buf += chunk
+        while b"\n" in buf:
+            raw, buf = buf.split(b"\n", 1)
+            try:
+                e = json.loads(raw.decode("utf-8", "replace"))
+            except ValueError:
+                continue
+            if not isinstance(e, dict):
+                continue
+            if e.get("stage") == "system" and e.get("kind") == "check" and not checks:
+                continue
+            if e.get("stage") == "attack" and e.get("kind") == "launched":
+                benign = bool((e.get("f") or {}).get("benign"))
+            got, who = words(e, live), agent_of(e)
+            if got:
+                out.line(e.get("at"), "ACTIVITY" if benign and who == "ATTACKER" else who, *got)
+            if to_end and e.get("stage") == "report" and e.get("kind") in ("ready", "closed"):
+                return
+        if not chunk:
+            if stop_when():
+                return
+            time.sleep(0.3)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="The agents' work as it happens. Read-only.")
+    ap.add_argument("--track", default="recorded", choices=("recorded", "live"))
+    ap.add_argument("--run", help="a run ID; default: the console's current run")
+    ap.add_argument("--utc", action="store_true")
+    ap.add_argument("--no-color", action="store_true")
+    ap.add_argument("--checks", action="store_true")
+    a = ap.parse_args()
+    if a.run and not RUN_ID.fullmatch(a.run):
+        sys.exit("agent_feed: a run ID looks like 20261204T040000Z")
+    state, runs = folders(a.track)
+    out = Out(color=not a.no_color and sys.stdout.isatty(), utc=a.utc)
+    live = a.track == "live"
+    out.rule(f"SecOps-Agent Family: agent feed, {a.track} track. Read-only. Ctrl+C to stop")
+    try:
+        while True:
+            rid = a.run or current(state)
+            if rid is None:
+                out.rule("no current run yet: waiting for the console (demo up)")
+                while (a.run or current(state)) is None:
+                    time.sleep(0.5)
+                continue
+            path = runs / rid / "events.jsonl"
+            out.rule(f"run {rid}: every line below is from {path.name}, as it is written")
+            follow(path, out, live, a.checks,
+                   (lambda: False) if a.run else (lambda r=rid: current(state) != r),
+                   to_end=bool(a.run))
+            if a.run:
+                return
+    except KeyboardInterrupt:
+        print()
+
+
+if __name__ == "__main__":
+    main()

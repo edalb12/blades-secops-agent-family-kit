@@ -1,0 +1,236 @@
+{
+ "$id": "secops-profile/1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "properties": {
+  "data_class": {
+   "description": "required, no default",
+   "enum": [
+    "lab",
+    "public",
+    "real"
+   ]
+  },
+  "format": {
+   "const": "secops-profile/1"
+  },
+  "host_suffixes": {
+   "description": "host suffixes",
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "lab_made": {
+      "additionalProperties": false,
+      "properties": {
+       "reason": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "reason"
+      ],
+      "type": "object"
+     },
+     "value": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "type": "object"
+   },
+   "type": "array",
+   "x-sensitive": true
+  },
+  "id": {
+   "minLength": 1,
+   "type": "string"
+  },
+  "installed_versions": {
+   "additionalProperties": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "description": "software that renders each source, as read at approval",
+   "type": "object"
+  },
+  "mappings": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "realms": {
+   "description": "realms and their aliases",
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "lab_made": {
+      "additionalProperties": false,
+      "properties": {
+       "reason": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "reason"
+      ],
+      "type": "object"
+     },
+     "value": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "type": "object"
+   },
+   "type": "array",
+   "x-sensitive": true
+  },
+  "sigma": {
+   "additionalProperties": false,
+   "properties": {
+    "backend": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "backend"
+   ],
+   "type": "object"
+  },
+  "source": {
+   "additionalProperties": false,
+   "properties": {
+    "credentials": {
+     "additionalProperties": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "description": "a secret by name only, never its value",
+     "type": "object"
+    },
+    "endpoint": {
+     "description": "the source's endpoints",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "lab_made": {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "reason"
+        ],
+        "type": "object"
+       },
+       "value": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "type": "object"
+     },
+     "type": "array",
+     "x-sensitive": true
+    },
+    "host_form": {
+     "description": "how a host name is written into a query",
+     "enum": [
+      "lower",
+      "as_written"
+     ]
+    },
+    "kind": {
+     "enum": [
+      "elastic"
+     ]
+    },
+    "scope": {
+     "additionalProperties": false,
+     "properties": {
+      "index": {
+       "description": "one index pattern (no comma, no leading wildcard, no leading dot). One narrow exception for one named family: Elastic's alerts indices, a leading \".alerts-\" prefix (.alerts-security.alerts-*). Any other leading dot (.security,.kibana) is refused.",
+       "pattern": "^(\\.alerts-|[a-z0-9])[a-z0-9._*-]*$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "index"
+     ],
+     "type": "object"
+    }
+   },
+   "required": [
+    "kind",
+    "scope"
+   ],
+   "type": "object"
+  },
+  "tenant_ids": {
+   "description": "tenant IDs",
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "lab_made": {
+      "additionalProperties": false,
+      "properties": {
+       "reason": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "reason"
+      ],
+      "type": "object"
+     },
+     "value": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "type": "object"
+   },
+   "type": "array",
+   "x-sensitive": true
+  }
+ },
+ "required": [
+  "format",
+  "id",
+  "data_class",
+  "mappings",
+  "source"
+ ],
+ "type": "object"
+}

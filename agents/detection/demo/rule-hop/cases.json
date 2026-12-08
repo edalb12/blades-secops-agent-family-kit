@@ -1,0 +1,5 @@
+{
+ "format": "detection-rule-hop-cases/1",
+ "about": "For each finding the rule hop drafts from, by its event ref (INDEX:ID): its fire case, its quiet case and the parity candidates (every event whose command line holds the finding's own command word). Cases are made with detection_agent.demo_cases. Empty until you add your own.",
+ "findings": {}
+}

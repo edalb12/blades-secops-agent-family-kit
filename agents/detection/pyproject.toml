@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "detection-agent"
+version = "0.1.0.dev0"
+description = "Detection-Agent: tested detection rules (SecOps-Agent Family)"
+requires-python = ">=3.12"
+dependencies = [
+  "secops-agent-core==0.4.10",
+  "pySigma==1.5.1",
+  "pySigma-backend-elasticsearch==2.1.1",
+  "jsonschema==4.26.0",
+]
+
+[tool.setuptools]
+packages = ["detection_agent", "detection_agent.demo"]
+
+[tool.setuptools.package-dir]
+"detection_agent.demo" = "demo"
+
+[tool.setuptools.package-data]
+"detection_agent.demo" = ["scenarios.json", "kibana-rule*.json", "kibana-rule*.ndjson",
+                          "fired-rule-*.json",
+                          "sigma/*.yml", "operator-setup.sh", "rule-hop/*.json"]

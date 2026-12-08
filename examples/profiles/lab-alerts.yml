@@ -1,0 +1,16 @@
+format: secops-profile/1
+id: lab-alerts
+data_class: lab
+mappings:
+  - name: windows-on-elastic
+source:
+  kind: elastic
+  scope:
+    index: ".alerts-security.alerts-*"
+  host_form: lower
+  endpoint:
+    - value: https://elastic.example.invalid:9200
+      lab_made:
+        reason: a name made for the lab
+sigma:
+  backend: elasticsearch

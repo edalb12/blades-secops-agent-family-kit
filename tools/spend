@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""The spend window: how much a live run may cost, set by the operator.
+
+  spend --set KEY USD --until UTC    open a window for KEY (dfir, hunter)
+  spend --key KEY --check USD        exit 0 when the window holds USD more
+  spend --show                       every window and what is reserved
+  spend --close KEY                  close KEY's window
+
+A window is an amount and an end time. Each check that passes reserves
+its amount, so the reservations inside a window never pass the window.
+The chain asks before every live run and runs nothing on any other
+answer. This is a gate on estimates, set before a run; what a run really
+cost is in that run's own model-log.jsonl.
+
+The windows are in ~/.config/secops-agent/spend.json (mode 600).
+"""
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+FILE = Path(os.environ.get("SECOPS_SPEND_FILE")
+            or Path.home() / ".config" / "secops-agent" / "spend.json")
+KEY = re.compile(r"^[a-z][a-z0-9_-]{0,30}$")
+UTC = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+CAP_USD = 100.0
+
+
+def load():
+    try:
+        d = json.loads(FILE.read_text())
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        sys.exit("spend: the windows file cannot be read")
+    return d if isinstance(d, dict) else {}
+
+
+def save(d):
+    FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = FILE.with_name(FILE.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(d, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, FILE)
+
+
+def when(s):
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def amount(s):
+    try:
+        v = round(float(s), 2)
+    except ValueError:
+        sys.exit("spend: the amount is not a number")
+    if not 0 < v <= CAP_USD:
+        sys.exit(f"spend: the amount is above 0 and at most {CAP_USD:.0f}")
+    return v
+
+
+def key(s):
+    if not KEY.match(s):
+        sys.exit("spend: a key is a short lower-case name")
+    return s
+
+
+def check(k, usd, now):
+    d = load()
+    w = d.get(k)
+    if not isinstance(w, dict):
+        return f"no window for {k}"
+    if now >= when(w["until"]):
+        return f"the window for {k} ended {w['until']}"
+    left = round(w["usd"] - w.get("reserved", 0.0), 2)
+    if usd > left:
+        return f"the window for {k} holds {left:.2f} more, not {usd:.2f}"
+    w["reserved"] = round(w.get("reserved", 0.0) + usd, 2)
+    w.setdefault("checks", []).append({"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "usd": usd})
+    save(d)
+    return None
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--key")
+    ap.add_argument("--check")
+    ap.add_argument("--set", nargs=2, metavar=("KEY", "USD"))
+    ap.add_argument("--until")
+    ap.add_argument("--close")
+    ap.add_argument("--show", action="store_true")
+    a = ap.parse_args(argv)
+    now = datetime.now(timezone.utc)
+    if a.set:
+        k, usd = key(a.set[0]), amount(a.set[1])
+        if not a.until or not UTC.match(a.until) or when(a.until) <= now:
+            sys.exit("spend: --until is a UTC time still to come (YYYY-MM-DDTHH:MM:SSZ)")
+        d = load()
+        d[k] = {"usd": usd, "until": a.until, "reserved": 0.0, "checks": []}
+        save(d)
+        print(f"{k}: {usd:.2f} until {a.until}")
+        return 0
+    if a.close:
+        d = load()
+        d.pop(key(a.close), None)
+        save(d)
+        print(f"{a.close}: closed")
+        return 0
+    if a.show:
+        d = load()
+        if not d:
+            print("no window is open")
+        for k, w in sorted(d.items()):
+            state = "ended" if now >= when(w["until"]) else "open"
+            print(f"{k}: {w['usd']:.2f} until {w['until']} ({state}), "
+                  f"reserved {w.get('reserved', 0.0):.2f} in {len(w.get('checks', []))} checks")
+        return 0
+    if a.key and a.check:
+        why = check(key(a.key), amount(a.check), now)
+        if why:
+            print(f"spend: no: {why}")
+            return 1
+        print("spend: yes")
+        return 0
+    ap.print_usage()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

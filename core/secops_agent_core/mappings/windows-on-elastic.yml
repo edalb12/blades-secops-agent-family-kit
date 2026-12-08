@@ -1,0 +1,388 @@
+format: secops-source-mapping/1
+id: windows-on-elastic
+source: elastic
+integrations:
+  System: "3.4.0"
+  Windows: "3.13.1"
+  Custom Windows Event Logs: "2.6.1"
+needs:
+  process_start:
+    actions: ["process_start"]
+    fields: ["process.executable", "process.parent.executable", "process.command_line", "user"]
+  network_connection:
+    actions: ["conn"]
+    fields: ["process.executable", "destination.ip", "destination.port"]
+  logon:
+    actions: ["logon"]
+    fields: ["user", "secops.logon.type"]
+  autostart:
+    actions: ["service_install", "task_create", "registry_create", "registry_set"]
+    fields: ["service.name", "secops.service.image", "secops.task.name", "registry.path"]
+defaults:
+  placeholders: ["-"]
+  null_sids: ["S-1-0-0"]
+  names_compare: fold
+  ref: ["data_stream", "_id", "@timestamp"]
+  identity_fields: ["host.name", "secops.channel", "secops.record_id", "@timestamp"]
+  fields:
+    "@timestamp": "@timestamp"
+    "event.ingested": "event.ingested"
+    "event.code": "event.code"
+    "event.dataset": "data_stream.dataset"
+    "host.name": "host.name"
+    "process.executable": "process.executable"
+    "process.command_line": "process.command_line"
+    "process.parent.executable": "process.parent.executable"
+    "process.parent.command_line": "process.parent.command_line"
+    "process.pid": "process.pid"
+    "process.entity_id": "process.entity_id"
+    "process.parent.entity_id": "process.parent.entity_id"
+    "process.hash.sha256": "process.hash.sha256"
+    "process.pe.company": "process.pe.company"
+    "destination.ip": "destination.ip"
+    "destination.port": "destination.port"
+    "source.ip": "source.ip"
+    "registry.path": "registry.path"
+    "registry.data.strings": "registry.data.strings"
+    "service.name": "service.name"
+    "secops.service.image": "winlog.event_data.ImagePath"
+    "secops.task.name": "winlog.event_data.TaskName"
+    "secops.logon.type": "winlog.logon.type"
+    "source.domain": "winlog.event_data.WorkstationName"
+    "secops.logon.process": "winlog.event_data.LogonProcessName"
+    "network.direction": "network.direction"
+    "secops.record_id": "winlog.record_id"
+    "secops.channel": "winlog.channel"
+  identity:
+    user: {name: "user.name", realm: "user.domain"}
+record_types:
+  - id: sysmon_1
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "1"
+    provider: "Microsoft-Windows-Sysmon"
+    action: process_start
+    time: {precision: millisecond}
+    fields:
+      "secops.logon.id": "winlog.event_data.LogonId"
+    needs:
+      process_start: ["process.executable", "process.parent.executable", "process.command_line", "user"]
+  - id: security_4688
+    dataset: "system.security"
+    channel: "Security"
+    code: "4688"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: process_start
+    time: {precision: millisecond}
+    fields:
+      "secops.logon.id": "winlog.event_data.SubjectLogonId"
+      "secops.logon.effective_id": "winlog.event_data.TargetLogonId"
+    identity:
+      user.effective: {name: "winlog.event_data.TargetUserName", realm: "winlog.event_data.TargetDomainName", id: "winlog.event_data.TargetUserSid"}
+    needs:
+      process_start: ["process.executable", "process.parent.executable", "process.command_line", "user"]
+  - id: sysmon_3
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "3"
+    provider: "Microsoft-Windows-Sysmon"
+    action: conn
+    time: {precision: millisecond}
+    needs:
+      network_connection: ["process.executable", "destination.ip", "destination.port"]
+  - id: security_4624
+    dataset: "system.security"
+    channel: "Security"
+    code: "4624"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: logon
+    outcome: success
+    time: {precision: millisecond}
+    fields:
+      "secops.logon.id": "winlog.event_data.TargetLogonId"
+    identity:
+      user: {name: "winlog.event_data.TargetUserName", realm: "winlog.event_data.TargetDomainName", id: "winlog.event_data.TargetUserSid"}
+    needs:
+      logon: ["user", "secops.logon.type"]
+  - id: security_4625
+    dataset: "system.security"
+    channel: "Security"
+    code: "4625"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: logon
+    outcome: failure
+    time: {precision: millisecond}
+    identity:
+      user: {name: "winlog.event_data.TargetUserName", realm: "winlog.event_data.TargetDomainName", id: "winlog.event_data.TargetUserSid"}
+    needs:
+      logon: ["user", "secops.logon.type"]
+  - id: system_7045
+    dataset: "system.system"
+    channel: "System"
+    code: "7045"
+    provider: "Service Control Manager"
+    action: service_install
+    time: {precision: millisecond}
+    needs:
+      autostart: ["service.name", "secops.service.image"]
+  - id: security_4697
+    dataset: "system.security"
+    channel: "Security"
+    code: "4697"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: service_install
+    time: {precision: millisecond}
+    needs:
+      autostart: ["secops.task.name"]
+  - id: security_4698
+    dataset: "system.security"
+    channel: "Security"
+    code: "4698"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: task_create
+    time: {precision: millisecond}
+    needs:
+      autostart: ["secops.task.name"]
+  - id: sysmon_12
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "12"
+    provider: "Microsoft-Windows-Sysmon"
+    split:
+      field: "winlog.event_data.EventType"
+      values: {CreateKey: registry_create, DeleteKey: registry_delete, DeleteValue: registry_delete}
+      default: other
+    time: {precision: millisecond}
+    needs:
+      autostart: ["registry.path"]
+  - id: sysmon_13
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "13"
+    provider: "Microsoft-Windows-Sysmon"
+    action: registry_set
+    time: {precision: millisecond}
+    needs:
+      autostart: ["registry.path"]
+  - id: sysmon_10
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "10"
+    provider: "Microsoft-Windows-Sysmon"
+    action: process_access
+    time: {precision: millisecond}
+    fields:
+      "process.executable": "winlog.event_data.SourceImage"
+      "secops.process.target.executable": "winlog.event_data.TargetImage"
+    identity:
+      user: {name: "winlog.event_data.SourceUser"}
+    needs: {}
+  - id: sysmon_11
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "11"
+    provider: "Microsoft-Windows-Sysmon"
+    action: file_write
+    time: {precision: millisecond}
+    fields:
+      "process.executable": "winlog.event_data.Image"
+      "file.path": "winlog.event_data.TargetFilename"
+    identity:
+      user: {name: "winlog.event_data.User"}
+    needs: {}
+  - id: sysmon_22
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "22"
+    provider: "Microsoft-Windows-Sysmon"
+    action: dns_query
+    time: {precision: millisecond}
+    fields:
+      "process.executable": "winlog.event_data.Image"
+      "dns.question.name": "winlog.event_data.QueryName"
+    identity:
+      user: {name: "winlog.event_data.User"}
+    needs: {}
+  - id: sysmon_23
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "23"
+    provider: "Microsoft-Windows-Sysmon"
+    action: file_delete
+    time: {precision: millisecond}
+    fields:
+      "process.executable": "winlog.event_data.Image"
+      "file.path": "winlog.event_data.TargetFilename"
+    identity:
+      user: {name: "winlog.event_data.User"}
+    needs: {}
+  - id: sysmon_26
+    dataset: "windows.sysmon_operational"
+    channel: "Microsoft-Windows-Sysmon/Operational"
+    code: "26"
+    provider: "Microsoft-Windows-Sysmon"
+    action: file_delete
+    time: {precision: millisecond}
+    fields:
+      "process.executable": "winlog.event_data.Image"
+      "file.path": "winlog.event_data.TargetFilename"
+    identity:
+      user: {name: "winlog.event_data.User"}
+    needs: {}
+  - id: security_4648
+    dataset: "system.security"
+    channel: "Security"
+    code: "4648"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: explicit_creds
+    time: {precision: millisecond}
+    fields:
+      "destination.domain": "winlog.event_data.TargetServerName"
+      "source.ip": "winlog.event_data.IpAddress"
+      "process.executable": "winlog.event_data.ProcessName"
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+      user.effective: {name: "winlog.event_data.TargetUserName", realm: "winlog.event_data.TargetDomainName"}
+    needs: {}
+  - id: security_4720
+    dataset: "system.security"
+    channel: "Security"
+    code: "4720"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: account_create
+    time: {precision: millisecond}
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+    needs: {}
+  - id: security_4728
+    dataset: "system.security"
+    channel: "Security"
+    code: "4728"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: group_add
+    time: {precision: millisecond}
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+    needs: {}
+  - id: security_4732
+    dataset: "system.security"
+    channel: "Security"
+    code: "4732"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: group_add
+    time: {precision: millisecond}
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+    needs: {}
+  - id: security_1102
+    dataset: "system.security"
+    channel: "Security"
+    code: "1102"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: log_clear
+    time: {precision: millisecond}
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+    needs: {}
+  - id: security_4702
+    dataset: "system.security"
+    channel: "Security"
+    code: "4702"
+    provider: "Microsoft-Windows-Security-Auditing"
+    action: task_update
+    time: {precision: millisecond}
+    fields:
+      "secops.task.name": "winlog.event_data.TaskName"
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+    needs: {}
+  - id: system_104
+    dataset: "system.system"
+    channel: "System"
+    code: "104"
+    provider: "Microsoft-Windows-Eventlog"
+    action: log_clear
+    time: {precision: millisecond}
+    identity:
+      user: {name: "winlog.event_data.SubjectUserName", realm: "winlog.event_data.SubjectDomainName"}
+    needs: {}
+  - id: powershell_4104
+    dataset: "windows.powershell_operational"
+    channel: "Microsoft-Windows-PowerShell/Operational"
+    code: "4104"
+    provider: "Microsoft-Windows-PowerShell"
+    action: script_block
+    time: {precision: millisecond}
+    fields:
+      "secops.script.text": "winlog.event_data.ScriptBlockText"
+    needs: {}
+reads:
+  - "@timestamp"
+  - "event.ingested"
+  - "event.code"
+  - "event.dataset"
+  - "host.name"
+  - "user"
+  - "process.executable"
+  - "process.command_line"
+  - "process.parent.executable"
+  - "process.parent.command_line"
+  - "process.pid"
+  - "process.entity_id"
+  - "process.parent.entity_id"
+  - "process.hash.sha256"
+  - "process.pe.company"
+  - "destination.ip"
+  - "destination.port"
+  - "source.ip"
+  - "registry.path"
+  - "registry.data.strings"
+  - "service.name"
+  - "secops.service.image"
+  - "secops.task.name"
+  - "security_4624:user"
+  - "secops.logon.type"
+  - "secops.record_id"
+  - "secops.channel"
+autostart_keys:
+  - "*\\currentversion\\run*"
+  - "*\\services\\*\\imagepath"
+  - "*\\currentversion\\winlogon\\*"
+  - "*\\image file execution options\\*"
+  - "*\\currentversion\\explorer\\shell folders\\startup"
+samples:
+  - {field: "process.command_line", column: "command_line"}
+  - {field: "user", column: "user"}
+  - {field: "process.parent.command_line", column: "parent_command_line"}
+  - {field: "process.parent.executable", column: "parent"}
+  - {field: "process.executable", column: "process"}
+  - {field: "registry.data.strings", column: "value"}
+  - {field: "registry.path", column: "path"}
+  - {field: "service.name", column: "service"}
+  - {field: "secops.task.name", column: "task"}
+  - {field: "secops.service.image", column: "image"}
+  - {field: "source.domain", column: "workstation"}
+  - {field: "secops.logon.process", column: "logon_process"}
+  - {field: "network.direction", column: "direction"}
+  - {field: "host.name", column: "host"}
+  - {field: "event.code", column: "code"}
+  - {field: "event.dataset", column: "dataset"}
+  - {field: "@timestamp", column: "time"}
+  - {field: "event.ingested", column: "ingested"}
+sigma:
+  registry_dataset: "windows.sysmon_operational"
+  registry:
+    registry_add: ["12"]
+    registry_delete: ["12"]
+    registry_set: ["13"]
+    registry_rename: ["14"]
+    registry_event: ["12", "13", "14"]
+  field_overrides:
+    "Details": "registry.data.strings"
+  exact_fields:
+    - "data_stream.dataset"
+    - "data_stream.namespace"
+    - "data_stream.type"
+    - "event.code"
+    - "event.dataset"
+    - "event.module"

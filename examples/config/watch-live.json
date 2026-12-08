@@ -1,0 +1,39 @@
+{
+ "format": "incidentlead-watch/1",
+ "intake": "intake-live.json",
+ "hops": "hops-live.json",
+ "wrapper": null,
+ "wrapper_python": null,
+ "records": "~/lab/secops-agent-records",
+ "report_md": null,
+ "export_root": "~/lab/incidentlead/exports",
+ "cases": "~/cases",
+ "rule_name": "Lab live: Potentially Suspicious Execution From Parent Process In Public Folder",
+ "interval_s": 60,
+ "poll_s": 5,
+ "timeout_s": 3600,
+ "replay_prefix": "demo-replay-",
+ "step_pace_s": 30,
+ "no_alert_after_done_s": 180,
+ "dfir_elastic": null,
+ "hunt_replay": null,
+ "live": {
+  "start_after_quiet_s": 180,
+  "cap_after_first_s": 900,
+  "window_from_s_before_first": 600
+ },
+ "dfir_live": {
+  "python": "~/lab/dfir-agent/.venv/bin/python3",
+  "checkout": "~/lab/dfir-agent",
+  "case": "live",
+  "spend_usd": 0.6
+ },
+ "hunt_live": {
+  "python": "~/.venvs/threathunter/bin/python",
+  "checkout": "~/lab/threathunter-agent",
+  "evidence_root": "~/lab/hunt-data/evidence",
+  "records_root": "~/lab/secops-agent-records",
+  "spend_usd": 0.4
+ },
+ "rule_replay": null
+}

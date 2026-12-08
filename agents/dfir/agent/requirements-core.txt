@@ -1,0 +1,2 @@
+secops-agent-core==0.4.10
+PyYAML==6.0.3

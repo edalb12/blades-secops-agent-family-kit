@@ -1,0 +1,9 @@
+{
+ "detection-agent": "901493c84390fbb0b9d5e307a99ff674e160b4d1",
+ "dfir-agent": "baf698579d1dcd3ead75fbd29d1ead68db00e8d0",
+ "incidentlead-agent": "2afdb67b33610eb79f6ea7fd842a86309620cdac",
+ "secops-agent-core": "13dafb87943cb641ca0d65456f726e066e351640",
+ "secops-agent-records": "3ea42d9c253991de9db6bb3a12c56320f604db7c",
+ "threathunter-agent": "f253ffe929e8be10ff739b69007c5e4c1e8ddf94",
+ "triage-agent": "69a88f2b35c03b609e717c5e04478c3cbd34da6a"
+}

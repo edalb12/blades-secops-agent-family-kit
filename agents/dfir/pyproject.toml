@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dfir-agent"
+version = "0.1.0.dev0"
+description = "DFIR-Agent: case evidence in, a verdict with cited findings out"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.setuptools]
+package-dir = {"" = "agent"}
+packages = ["dfir_agent"]
+py-modules = [
+  "baseline_rules",
+  "cache_root",
+  "child_c4",
+  "core_pin",
+  "dfir_index",
+  "dfir_reply",
+  "dfir_wrap",
+  "disk",
+  "disk_activity",
+  "disk_amcache",
+  "disk_host",
+  "disk_mail",
+  "disk_tier2",
+  "disk_usn",
+  "disk_media",
+  "disk_persist",
+  "disk_sam",
+  "disk_util",
+  "defender_rows",
+  "door",
+  "downgrade",
+  "elastic_docs",
+  "elastic_gaps",
+  "elastic_only",
+  "elastic_run",
+  "evtxfix",
+  "export",
+  "host_inventory",
+  "hunt_summary",
+  "intel",
+  "iocs",
+  "kerberos_tickets",
+  "llm",
+  "lsass_read",
+  "mail",
+  "mark_need",
+  "mark_proxy",
+  "mark_tables",
+  "marks",
+  "marks_view",
+  "mde_rules",
+  "memory",
+  "need_text",
+  "notes",
+  "process_net",
+  "proxy_shell",
+  "psdecode",
+  "replication",
+  "remote_exec",
+  "rows",
+  "scan_marks",
+  "service_path",
+  "share_access",
+  "small_case",
+  "task_code",
+  "task_once",
+  "triage",
+  "triage_auth",
+  "triage_digest",
+  "triage_lines",
+  "triage_logons",
+  "triage_report",
+  "triage_setup",
+  "triage_steps",
+  "triage_unreported",
+  "uac_bypass",
+  "winrm_session",
+  "wmi_launcher",
+  "wmi_subscription",
+]

@@ -1,0 +1,544 @@
+{
+ "$defs": {
+  "identity": {
+   "additionalProperties": false,
+   "anyOf": [
+    {
+     "required": [
+      "name"
+     ]
+    },
+    {
+     "required": [
+      "id"
+     ]
+    }
+   ],
+   "properties": {
+    "id": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "user",
+      "service",
+      "machine"
+     ]
+    },
+    "name": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "realm": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "invalid": {
+   "additionalProperties": false,
+   "properties": {
+    "code": {
+     "enum": [
+      "bad_type",
+      "bad_form",
+      "not_in_set",
+      "no_time",
+      "bad_time"
+     ]
+    },
+    "field": {
+     "enum": [
+      "secops.action",
+      "event.action",
+      "event.code",
+      "event.outcome",
+      "event.reason",
+      "event.provider",
+      "event.dataset",
+      "@timestamp",
+      "event.ingested",
+      "secops.time.precision",
+      "host.name",
+      "host.domain",
+      "host.id",
+      "cloud.account.id",
+      "cloud.region",
+      "user",
+      "user.effective",
+      "user.target",
+      "process.executable",
+      "process.command_line",
+      "process.pid",
+      "process.entity_id",
+      "process.hash.sha256",
+      "process.pe.company",
+      "process.pe.original_file_name",
+      "process.parent.executable",
+      "process.parent.command_line",
+      "process.parent.pid",
+      "process.parent.entity_id",
+      "process.parent.hash.sha256",
+      "process.parent.pe.company",
+      "source.ip",
+      "source.port",
+      "source.domain",
+      "source.as.organization.name",
+      "destination.ip",
+      "destination.port",
+      "destination.domain",
+      "network.direction",
+      "dns.question.name",
+      "url.full",
+      "file.path",
+      "group.name",
+      "registry.path",
+      "registry.data.strings",
+      "service.name",
+      "secops.service.image",
+      "secops.task.name",
+      "secops.task.content",
+      "secops.script.text",
+      "secops.process.target.executable",
+      "secops.resource.name",
+      "secops.channel",
+      "secops.record_id",
+      "secops.logon.type",
+      "secops.logon.process",
+      "secops.logon.id",
+      "secops.logon.effective_id",
+      "secops.auth.method",
+      "secops.ref",
+      "secops.invalid",
+      "raw"
+     ]
+    }
+   },
+   "required": [
+    "field",
+    "code"
+   ],
+   "type": "object"
+  }
+ },
+ "$id": "secops-event/1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "anyOf": [
+  {
+   "required": [
+    "@timestamp"
+   ]
+  },
+  {
+   "properties": {
+    "secops.invalid": {
+     "contains": {
+      "properties": {
+       "field": {
+        "const": "@timestamp"
+       }
+      },
+      "required": [
+       "field"
+      ]
+     }
+    }
+   },
+   "required": [
+    "secops.invalid"
+   ]
+  }
+ ],
+ "properties": {
+  "@timestamp": {
+   "description": "ECS; trust checked; key form spelled",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$",
+   "type": "string"
+  },
+  "cloud.account.id": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "cloud.region": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "destination.domain": {
+   "description": "ECS; trust evidence; key form domain",
+   "minLength": 1,
+   "type": "string"
+  },
+  "destination.ip": {
+   "anyOf": [
+    {
+     "format": "ipv4"
+    },
+    {
+     "format": "ipv6"
+    }
+   ],
+   "description": "ECS; trust checked; key form address",
+   "type": "string"
+  },
+  "destination.port": {
+   "description": "ECS; trust checked; key form spelled",
+   "maximum": 65535,
+   "minimum": 0,
+   "type": "integer"
+  },
+  "dns.question.name": {
+   "description": "ECS; trust evidence; key form domain",
+   "minLength": 1,
+   "type": "string"
+  },
+  "event.action": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "event.code": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "event.dataset": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "event.ingested": {
+   "description": "ECS; trust checked; key form spelled",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$",
+   "type": "string"
+  },
+  "event.outcome": {
+   "description": "ECS; trust checked; key form spelled",
+   "enum": [
+    "success",
+    "failure",
+    "unknown"
+   ]
+  },
+  "event.provider": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "event.reason": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "file.path": {
+   "description": "ECS; trust evidence; key form winpath",
+   "minLength": 1,
+   "type": "string"
+  },
+  "format": {
+   "const": "secops-event/1"
+  },
+  "group.name": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "host.domain": {
+   "description": "ECS; trust evidence; key form domain",
+   "minLength": 1,
+   "type": "string"
+  },
+  "host.id": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "host.name": {
+   "description": "ECS; trust evidence; key form host",
+   "minLength": 1,
+   "type": "string"
+  },
+  "network.direction": {
+   "description": "ECS; trust checked; key form spelled",
+   "enum": [
+    "inbound",
+    "outbound",
+    "ingress",
+    "egress",
+    "internal",
+    "external",
+    "unknown"
+   ]
+  },
+  "process.command_line": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.entity_id": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.executable": {
+   "description": "ECS; trust evidence; key form winpath",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.hash.sha256": {
+   "description": "ECS; trust checked; key form hash",
+   "pattern": "^[0-9a-fA-F]{64}$",
+   "type": "string"
+  },
+  "process.parent.command_line": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.parent.entity_id": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.parent.executable": {
+   "description": "ECS; trust evidence; key form winpath",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.parent.hash.sha256": {
+   "description": "ECS; trust checked; key form hash",
+   "pattern": "^[0-9a-fA-F]{64}$",
+   "type": "string"
+  },
+  "process.parent.pe.company": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.parent.pid": {
+   "description": "ECS; trust checked; key form spelled",
+   "minimum": 0,
+   "type": "integer"
+  },
+  "process.pe.company": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.pe.original_file_name": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "process.pid": {
+   "description": "ECS; trust checked; key form spelled",
+   "minimum": 0,
+   "type": "integer"
+  },
+  "raw": {
+   "description": "secops; trust evidence; key form none",
+   "type": "object"
+  },
+  "registry.data.strings": {
+   "description": "ECS; trust evidence; key form spelled",
+   "items": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "registry.path": {
+   "description": "ECS; trust evidence; key form regpath",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.action": {
+   "description": "secops; trust checked; key form spelled",
+   "enum": [
+    "process_start",
+    "process_access",
+    "conn",
+    "dns_query",
+    "http_request",
+    "file_write",
+    "file_delete",
+    "registry_set",
+    "registry_create",
+    "registry_delete",
+    "logon",
+    "logoff",
+    "explicit_creds",
+    "mfa_challenge",
+    "mfa_response",
+    "mfa_enroll",
+    "mfa_remove",
+    "account_create",
+    "group_add",
+    "service_install",
+    "task_create",
+    "task_update",
+    "task_delete",
+    "log_clear",
+    "script_block",
+    "api_call",
+    "other"
+   ]
+  },
+  "secops.auth.method": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.channel": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.invalid": {
+   "description": "secops; trust made; key form none",
+   "items": {
+    "$ref": "#/$defs/invalid"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "secops.logon.effective_id": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.logon.id": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.logon.process": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.logon.type": {
+   "description": "secops; trust checked; key form spelled",
+   "enum": [
+    "Interactive",
+    "Network",
+    "Batch",
+    "Service",
+    "Unlock",
+    "NetworkCleartext",
+    "NewCredentials",
+    "RemoteInteractive",
+    "CachedInteractive"
+   ]
+  },
+  "secops.process.target.executable": {
+   "description": "secops; trust evidence; key form winpath",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.record_id": {
+   "description": "secops; trust checked; key form spelled",
+   "minimum": 0,
+   "type": "integer"
+  },
+  "secops.ref": {
+   "description": "secops; trust made; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.resource.name": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.script.text": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.service.image": {
+   "description": "secops; trust evidence; key form winpath",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.task.content": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.task.name": {
+   "description": "secops; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "secops.time.precision": {
+   "description": "secops; trust made; key form spelled",
+   "enum": [
+    "second",
+    "millisecond",
+    "microsecond",
+    "100ns"
+   ]
+  },
+  "service.name": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "source.as.organization.name": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "source.domain": {
+   "description": "ECS; trust evidence; key form domain",
+   "minLength": 1,
+   "type": "string"
+  },
+  "source.ip": {
+   "anyOf": [
+    {
+     "format": "ipv4"
+    },
+    {
+     "format": "ipv6"
+    }
+   ],
+   "description": "ECS; trust checked; key form address",
+   "type": "string"
+  },
+  "source.port": {
+   "description": "ECS; trust checked; key form spelled",
+   "maximum": 65535,
+   "minimum": 0,
+   "type": "integer"
+  },
+  "url.full": {
+   "description": "ECS; trust evidence; key form spelled",
+   "minLength": 1,
+   "type": "string"
+  },
+  "user": {
+   "$ref": "#/$defs/identity",
+   "description": "ECS; trust evidence; key form identity"
+  },
+  "user.effective": {
+   "$ref": "#/$defs/identity",
+   "description": "ECS; trust evidence; key form identity"
+  },
+  "user.target": {
+   "$ref": "#/$defs/identity",
+   "description": "ECS; trust evidence; key form identity"
+  }
+ },
+ "required": [
+  "format",
+  "secops.ref"
+ ],
+ "type": "object"
+}

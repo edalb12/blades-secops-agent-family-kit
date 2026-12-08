@@ -1,0 +1,172 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "secops-hunt-record/1",
+ "title": "ThreatHunter-Agent hunt record (hunts/<id>/hunt.yaml)",
+ "description": "The hunt record as th/record.py writes it: the keys every record has are required, the others typed. `format` is optional.",
+ "type": "object",
+ "required": [
+  "id",
+  "title",
+  "mode",
+  "state",
+  "created",
+  "environment",
+  "model",
+  "steps",
+  "topic",
+  "scope",
+  "query_log",
+  "spent",
+  "raw"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^TH-[0-9]{8}T[0-9]{6}Z-[a-z0-9-]+$"
+  },
+  "title": {
+   "type": "string"
+  },
+  "mode": {
+   "type": "string",
+   "minLength": 1
+  },
+  "state": {
+   "enum": [
+    "new",
+    "select",
+    "research",
+    "hypothesise",
+    "data_check",
+    "plan",
+    "gap",
+    "execute",
+    "triage",
+    "decide",
+    "act",
+    "escalated",
+    "closed"
+   ],
+   "description": "th/loop.py NEXT and ENDS"
+  },
+  "created": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+  },
+  "environment": {
+   "type": "string"
+  },
+  "model": {
+   "type": "object"
+  },
+  "steps": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "step",
+     "at"
+    ],
+    "properties": {
+     "step": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "topic": {
+   "type": "object"
+  },
+  "scope": {
+   "type": "object"
+  },
+  "query_log": {
+   "type": "array"
+  },
+  "spent": {
+   "type": "object"
+  },
+  "raw": {
+   "type": "object"
+  },
+  "research": {
+   "type": "object"
+  },
+  "techniques": {
+   "type": "array"
+  },
+  "hypothesis": {
+   "type": "object"
+  },
+  "attack_version": {
+   "type": "string"
+  },
+  "sources": {
+   "type": "array"
+  },
+  "data_check": {
+   "type": "object"
+  },
+  "plan": {
+   "type": "object"
+  },
+  "runs": {
+   "type": "array"
+  },
+  "code_findings": {
+   "type": "object"
+  },
+  "visibility_gap": {
+   "type": "array"
+  },
+  "pivots": {
+   "type": "array"
+  },
+  "review_notes": {
+   "type": "string"
+  },
+  "leads": {
+   "type": "array"
+  },
+  "side_findings": {
+   "type": "array"
+  },
+  "null_reason": {
+   "type": "string"
+  },
+  "verdict": {
+   "type": "object"
+  },
+  "recording": {
+   "type": "object"
+  },
+  "outputs": {
+   "type": "object"
+  },
+  "backlog_add": {
+   "type": "array"
+  },
+  "technique_changes": {
+   "type": "array"
+  },
+  "uncited_leads": {
+   "type": "array"
+  },
+  "error": {
+   "type": "string"
+  },
+  "lead_package": {
+   "type": "object"
+  },
+  "past_hunt_ids": {
+   "type": "object"
+  },
+  "format": {
+   "const": "secops-hunt-record/1"
+  }
+ }
+}

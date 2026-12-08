@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "incidentlead-agent"
+version = "0.1.0.dev0"
+description = "IncidentLead-Agent: one live-incident record (SecOps-Agent Family)"
+requires-python = ">=3.12"
+dependencies = [
+  "secops-agent-core==0.4.10",
+  "jsonschema==4.26.0",
+  "openpyxl==3.1.5",
+  "PyYAML==6.0.3",
+]
+
+[tool.setuptools.packages.find]
+include = ["incidentlead*"]
+
+[tool.setuptools.package-data]
+"incidentlead" = ["recordings.json"]
+"incidentlead.schemas" = ["*.schema.json"]
+"incidentlead.path" = ["*.ps1"]
+"incidentlead.exposure" = ["*.json"]
+"incidentlead.pirfonts" = ["*.woff2", "*.txt", "README.md", "SHA256SUMS"]

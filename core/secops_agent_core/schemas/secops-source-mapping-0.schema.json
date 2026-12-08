@@ -1,0 +1,140 @@
+{
+ "$id": "secops-source-mapping/0",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "description": "A source mapping in its first form (/0): checked for shape only.",
+ "properties": {
+  "autostart_keys": {
+   "items": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "type": "array"
+  },
+  "event_fields": {
+   "items": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "type": "array"
+  },
+  "format": {
+   "const": "secops-source-mapping/0"
+  },
+  "id": {
+   "minLength": 1,
+   "type": "string"
+  },
+  "integrations": {
+   "additionalProperties": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "description": "the integration versions this mapping was written for",
+   "type": "object"
+  },
+  "providers": {
+   "additionalProperties": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "codes": {
+       "items": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "dataset": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "fields": {
+       "items": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "minItems": 1,
+       "type": "array"
+      }
+     },
+     "required": [
+      "dataset",
+      "codes",
+      "fields"
+     ],
+     "type": "object"
+    },
+    "minItems": 1,
+    "type": "array"
+   },
+   "description": "need name -> the record types that meet it, in order",
+   "type": "object"
+  },
+  "sample_cols": {
+   "additionalProperties": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "type": "object"
+  },
+  "sigma": {
+   "additionalProperties": false,
+   "properties": {
+    "exact_fields": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "field_overrides": {
+     "additionalProperties": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "object"
+    },
+    "registry": {
+     "additionalProperties": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "type": "object"
+    },
+    "registry_dataset": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "registry_dataset",
+    "registry",
+    "field_overrides",
+    "exact_fields"
+   ],
+   "type": "object"
+  },
+  "source": {
+   "minLength": 1,
+   "type": "string"
+  }
+ },
+ "required": [
+  "format",
+  "id",
+  "source",
+  "integrations",
+  "providers",
+  "event_fields",
+  "autostart_keys",
+  "sample_cols",
+  "sigma"
+ ],
+ "type": "object"
+}

@@ -1,0 +1,20 @@
+---
+name: CloudTrail through Sigma (dfir-agent, sources/cloudtrail.py)
+kind: jsonl
+rules: sigma
+
+groups:
+  - name: CloudTrail
+    timestamp: eventTime
+    filter:
+      eventSource: "*"
+    fields:
+      - name: Event
+        from: eventName
+        to: eventName
+      - name: Source
+        from: eventSource
+        to: eventSource
+      - name: User
+        from: userIdentity.arn
+        to: userIdentity.arn

@@ -1,0 +1,22 @@
+{
+ "format": "incidentlead-demo-rights/1",
+ "source": "The setup script's KEY2_CHECKS (detection-agent demo/operator-setup.sh): index:privilege:expected",
+ "checks": [
+  ".alerts-security.alerts-default:read:true",
+  "demo-replay-x:read:true",
+  ".alerts-security.alerts-default:write:false",
+  ".alerts-security.alerts-default:create_doc:false",
+  ".alerts-security.alerts-default:delete_index:false",
+  ".alerts-security.alerts-default:manage:false",
+  "demo-replay-x:write:false",
+  "demo-replay-x:create_doc:false",
+  "demo-replay-x:create_index:false",
+  "demo-replay-x:delete_index:false",
+  "logs-x:write:false",
+  "logs-x:read:false",
+  "cluster:all:false",
+  "cluster:monitor:false",
+  "cluster:manage:false",
+  "cluster:manage_security:false"
+ ]
+}

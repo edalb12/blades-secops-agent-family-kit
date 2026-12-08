@@ -1,0 +1,1 @@
+secops-agent-core[store]==0.4.10

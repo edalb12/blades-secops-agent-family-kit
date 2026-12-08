@@ -1,0 +1,20 @@
+---
+name: Okta System Log through Sigma (dfir-agent, sources/okta.py)
+kind: jsonl
+rules: sigma
+
+groups:
+  - name: Okta
+    timestamp: published
+    filter:
+      eventType: "*"
+    fields:
+      - name: Event
+        from: eventType
+        to: eventType
+      - name: Actor
+        from: actor.alternateId
+        to: actor.alternateId
+      - name: Outcome
+        from: outcome.result
+        to: outcome.result

@@ -1,0 +1,15 @@
+{
+ "format": "incidentlead-intake/1",
+ "recording": "live",
+ "host": "lab-ws1",
+ "rule_id": "3cd9b07d-98bd-590c-bf05-f1ba09920415",
+ "profile": "lab-alerts",
+ "profile_root": "~/.local/state/secops-agent",
+ "key_file": "~/.config/incidentlead-agent/elastic-read.env",
+ "map_file": null,
+ "poll_s": 5,
+ "timeout_s": 300,
+ "lookback_s": 0,
+ "time_field": "event.ingested",
+ "rule_file": "~/lab/detection-agent/demo/kibana-rule-live.json"
+}

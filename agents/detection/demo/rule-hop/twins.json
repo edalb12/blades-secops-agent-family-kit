@@ -1,0 +1,5 @@
+{
+ "format": "detection-rule-hop-twins/1",
+ "about": "Windows of ordinary activity the rule hop runs a drafted query on, expecting no hit: {case, host, from, to, field, source}. Empty until you add your own.",
+ "twins": []
+}

@@ -1,0 +1,52 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "secops-hunt-query/1",
+ "title": "One line of hunts/<id>/queries.jsonl: a query's exact text and what it returned",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "at",
+  "duration_ms",
+  "id",
+  "kind",
+  "note",
+  "params",
+  "parent",
+  "result_hash",
+  "rows",
+  "source",
+  "tag",
+  "template",
+  "text",
+  "truncated",
+  "window"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^Q[0-9]{3,}$"
+  },
+  "text": {
+   "type": "string"
+  },
+  "kind": {
+   "type": "string"
+  },
+  "source": {
+   "type": "string"
+  },
+  "at": {
+   "type": "string"
+  },
+  "duration_ms": {},
+  "note": {},
+  "params": {},
+  "parent": {},
+  "result_hash": {},
+  "rows": {},
+  "tag": {},
+  "template": {},
+  "truncated": {},
+  "window": {}
+ }
+}

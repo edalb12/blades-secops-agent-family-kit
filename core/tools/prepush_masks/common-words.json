@@ -1,0 +1,7 @@
+{
+ "format": "secops-common-words/1",
+ "about": "The common-word flag: each map value the operator flags as a common word is matched only in a name's shape (before a $, after a backslash, as a host in the operator's domain, in a host or user field); free text is left alone. Off by default. `for`: keyed hashes of the flagged values (as contexts.json); `words`: the operator's words; `flag`: on or off.",
+ "flag": "off",
+ "words": null,
+ "for": []
+}

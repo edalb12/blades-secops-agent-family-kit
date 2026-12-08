@@ -1,0 +1,21 @@
+# Rules always listed first and tagged [PRIORITY], whatever their Sigma severity.
+# One case-insensitive keyword per line, matched against Chainsaw rule names. Edit freely.
+dc shadow
+dcshadow
+dcsync
+replication
+lsass
+logs cleared
+log cleared
+secretdump
+secretsdump
+mimikatz
+kerberoast
+golden ticket
+silver ticket
+overpass
+pass the hash
+user creat
+user account
+privileged group
+local admin

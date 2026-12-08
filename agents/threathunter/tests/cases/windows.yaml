@@ -1,0 +1,8 @@
+look_back_days: 7
+windows:
+- case: monitored-hosts
+  hosts: [lab-ws1]
+  field: event.ingested
+  from: '2026-01-01T00:00:00Z'
+  to: '2026-01-01T00:10:00Z'
+  look_back_days: 0

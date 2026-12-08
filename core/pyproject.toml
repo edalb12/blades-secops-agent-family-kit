@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secops-agent-core"
+version = "0.4.10"
+description = "Shared core of the SecOps-Agent Family"
+requires-python = ">=3.12"
+dependencies = ["pyyaml"]
+
+[project.optional-dependencies]
+store = ["duckdb", "pyarrow"]
+
+[tool.setuptools.packages.find]
+include = ["secops_agent_core*"]
+
+[tool.setuptools.package-data]
+"secops_agent_core.readers.sources" = ["*.yml"]
+"secops_agent_core.cases" = ["*.sh", "*.schema.json"]
+"secops_agent_core.schemas" = ["*.schema.json"]
+"secops_agent_core.event" = ["*.schema.json"]
+"secops_agent_core.mappings" = ["*.yml"]

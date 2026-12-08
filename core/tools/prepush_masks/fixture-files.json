@@ -1,0 +1,4 @@
+{
+ "_note": "Test-fixture allowlist. Each entry is <repo>:<exact repo-relative path>; no globs. In a listed file of the listed repo, a secret-pattern match passes only when the matched text itself holds EXAMPLE. Every other check still runs on the file.",
+ "entries": []
+}

@@ -1,0 +1,10 @@
+format: secops-needs/0
+needs:
+  - name: "process_start"
+    what: "process starts with parent and command line"
+  - name: "network_connection"
+    what: "outbound connections per process"
+  - name: "logon"
+    what: "logons with account, type and source"
+  - name: "autostart"
+    what: "new services, scheduled tasks and Run keys"

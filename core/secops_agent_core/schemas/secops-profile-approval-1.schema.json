@@ -1,0 +1,83 @@
+{
+ "$id": "secops-profile-approval/1",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "properties": {
+  "core_commit": {
+   "pattern": "^[0-9a-f]{7,40}$",
+   "type": "string"
+  },
+  "draft": {
+   "description": "the discovery draft's sha256, or the word none",
+   "minLength": 1,
+   "type": "string"
+  },
+  "draft_reason": {
+   "minLength": 1,
+   "type": "string"
+  },
+  "format": {
+   "const": "secops-profile-approval/1"
+  },
+  "installed_versions": {
+   "additionalProperties": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "type": "object"
+  },
+  "mappings": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "digest"
+    ],
+    "type": "object"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "profile_id": {
+   "minLength": 1,
+   "type": "string"
+  },
+  "profile_sha256": {
+   "pattern": "^[0-9a-f]{64}$",
+   "type": "string"
+  },
+  "ruling": {
+   "minLength": 1,
+   "type": "string"
+  },
+  "signature": {
+   "description": "reserved; null until a signature exists",
+   "type": [
+    "string",
+    "null"
+   ]
+  }
+ },
+ "required": [
+  "format",
+  "profile_id",
+  "profile_sha256",
+  "mappings",
+  "installed_versions",
+  "draft",
+  "draft_reason",
+  "core_commit",
+  "ruling"
+ ],
+ "type": "object"
+}

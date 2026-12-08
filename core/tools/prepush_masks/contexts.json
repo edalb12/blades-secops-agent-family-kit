@@ -1,0 +1,32 @@
+{
+ "format": "secops-prepush-contexts/1",
+ "about": "Patterns in which one map value is not a hit. {value} stands for that value. An entry is in force only with the operator's words (`words`) and the value it was given for (`for`: an HMAC-SHA256 of the value under the account's context key, ~/.config/secops-agent/context.key, written by `python3 -I tools/prepush --bind REPO`; never the value). It masks that value and no other; `in` limits it to the named items.",
+ "contexts": [
+  {
+   "id": "repo-url",
+   "pattern": "github\\.com[:/]{value}/",
+   "what": "the GitHub login in a repo URL",
+   "words": null,
+   "for": []
+  },
+  {
+   "id": "noreply",
+   "pattern": "[0-9]+\\+{value}@users\\.noreply\\.github\\.com",
+   "what": "the GitHub no-reply commit address",
+   "words": null,
+   "for": []
+  },
+  {
+   "id": "commit-author",
+   "pattern": "^{value}$",
+   "what": "the operator's own name as a commit's author or committer, or a tag's tagger",
+   "words": null,
+   "in": [
+    "(author name)",
+    "(committer name)",
+    "(tagger name)"
+   ],
+   "for": []
+  }
+ ]
+}

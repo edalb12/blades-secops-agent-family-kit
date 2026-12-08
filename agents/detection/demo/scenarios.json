@@ -1,0 +1,5 @@
+{
+ "format": "secops-demo-scenarios/1",
+ "note": "The recorded track's scenarios. Paths are under ~/lab. The console's server takes only an id from the browser, as a key into this table. Empty until you record your own.",
+ "scenarios": []
+}

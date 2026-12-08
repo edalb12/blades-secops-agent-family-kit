@@ -1,0 +1,2 @@
+pypdf==5.4.0 \
+    --hash=sha256:db994ab47cadc81057ea1591b90e5b543e2b7ef2d0e31ef41a9bfe763c119dab

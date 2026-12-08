@@ -1,0 +1,139 @@
+{
+ "format": "incidentlead-demo-commands/1",
+ "sweep": {
+  "python": "~/lab/dfir-agent/.venv/bin/python3",
+  "script": "~/lab/dfir-agent/tests/sweep_sent.py",
+  "args": []
+ },
+ "watcher": {
+  "argv": [
+   "{python}",
+   "-E",
+   "-s",
+   "{console}/stub_watcher.py"
+  ]
+ },
+ "watcher_kept": {
+  "argv": [
+   "{python}",
+   "-E",
+   "-s",
+   "{console}/stub_watcher.py",
+   "--kept",
+   "{kept_index}"
+  ]
+ },
+ "replay": {
+  "argv": [
+   "{python}",
+   "-E",
+   "-s",
+   "{console}/stub_replay.py"
+  ]
+ },
+ "replay_keep": {
+  "argv": [
+   "{python}",
+   "-E",
+   "-s",
+   "{console}/stub_replay.py",
+   "--keep"
+  ]
+ },
+ "replay_reset": {
+  "argv": [
+   "{python}",
+   "-E",
+   "-s",
+   "{console}/stub_reset.py",
+   "{index}"
+  ],
+  "timeout_s": 60
+ },
+ "checks": [
+  {
+   "name": "Elastic reachable",
+   "argv": [
+    "{python}",
+    "-E",
+    "-s",
+    "{console}/stub_check.py",
+    "pass"
+   ]
+  },
+  {
+   "name": "Rule enabled",
+   "argv": [
+    "{python}",
+    "-E",
+    "-s",
+    "{console}/stub_check.py",
+    "pass"
+   ]
+  },
+  {
+   "name": "Recording present",
+   "argv": [
+    "{python}",
+    "-E",
+    "-s",
+    "{console}/stub_check.py",
+    "pass"
+   ]
+  },
+  {
+   "name": "Stored analysis present",
+   "argv": [
+    "{python}",
+    "-E",
+    "-s",
+    "{console}/stub_check.py",
+    "pass"
+   ]
+  },
+  {
+   "name": "Report writer ready",
+   "argv": [
+    "{python}",
+    "-E",
+    "-s",
+    "{console}/stub_check.py",
+    "pass"
+   ]
+  }
+ ],
+ "pir": {
+  "html": "incident/run/pir.html",
+  "pdf": "incident/run/pir.pdf",
+  "png": "incident/run/pir-page1.png",
+  "walk": "walk.json"
+ },
+ "port": 8765,
+ "scenarios": [
+  {
+   "id": "A",
+   "title": "Sample: data theft from a workstation",
+   "line": "A sample run with made-up data: discovery, staging and upload of a file",
+   "host": "LAB-WS1",
+   "recorded": "sample data"
+  }
+ ],
+ "tracks": {
+  "live": {
+   "port": 8766,
+   "replay": {
+    "argv": [
+     "{python}",
+     "-E",
+     "-s",
+     "{console}/stub_live.py",
+     "dry-run"
+    ]
+   },
+   "replay_keep": null,
+   "replay_reset": null,
+   "scenarios": [],
+   "checks": []
+  }
+ }
+}

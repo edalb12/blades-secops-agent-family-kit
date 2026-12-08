@@ -1,0 +1,11 @@
+# Known-good register: entries you approve, and no others. The agent
+# proposes entries in a hunt's outputs; it never edits this file. Keep
+# each entry narrow, and give it an end:
+#   - path: C:\Program Files\Tool\tool.exe
+#     signer: Vendor Ltd
+#     hosts: [lab-ws1]
+#     reason: why this is expected here
+#     approved_by: your name
+#     date: 2026-01-15
+#     expires: 2026-04-15
+[]
