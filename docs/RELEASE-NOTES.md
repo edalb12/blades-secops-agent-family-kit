@@ -1,6 +1,37 @@
-# Release notes: 1.0.0
+# Release notes: 1.0.1
 
-The first packaged release of the SecOps-Agent Family.
+The first packaged release of the SecOps-Agent Family, with one fault
+of 1.0.0 fixed.
+
+## What 1.0.1 changes
+
+1.0.0 kept two plain files, `kit.env` and `spend.json`, in
+`~/.config/secops-agent`. The value scan reads every value in that
+folder as a key. So the model's name, set in `kit.env`, became a value
+that no report may show. A real run's report names its model on the
+cover, and so it was held at its last step: "the report is held: a
+check found a value that must not be shown". The sample run did not
+show the fault. The tree scan of the kit's own repositories reported
+`kit.env` values too.
+
+1.0.1 moves both files to `~/lab/config`. No agent's code, prompt or
+check changed, and the components' commits are the same as 1.0.0's.
+
+- `setup/install.sh` places `kit.env` in `~/lab/config` and moves an
+  old `kit.env` or `spend.json` there. `demo` reads the new place.
+- `spend` keeps its windows in `~/lab/config/spend.json`.
+- The pages name the new places and say what the scan counts as a
+  value (docs/SECURITY.md, docs/TROUBLESHOOTING.md).
+
+To update an install of 1.0.0: `git pull` in this repository's folder,
+then `bash setup/install.sh`. It leaves the repositories, the
+environments and your configuration as they are.
+
+Checked on a fresh install and on an install of 1.0.0 updated in
+place: the tree scan of each installed repository gives 0 hits, and a
+report that names the model set in `kit.env` passes the report scan.
+
+## The release
 
 | Component | Version |
 | --- | --- |

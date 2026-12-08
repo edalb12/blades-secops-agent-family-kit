@@ -71,8 +71,9 @@ fresh index so a rule fires on them; and running an agent again from
 its recording.
 
 **report scan** The scan of a finished report's four layers (its HTML;
-the PDF's text, metadata and streams) against the map and the never-send
-list, before the report is marked ready.
+the PDF's text, metadata and streams) against the map, the never-send
+list and the values in the key folders, before the report is marked
+ready.
 
 **spend window** An amount and an end time, set with `spend`. A live run
 asks it first.
@@ -83,8 +84,9 @@ runs nothing.
 **sweep** Reading what a run sent or wrote for map and never-send
 values: `agents/dfir/tests/sweep_sent.py`.
 
-**tree scan** The scan of a whole git tree against the map and the
-never-send list: `tree-scan`, the core's `tools/prepush --tree`.
+**tree scan** The scan of a whole git tree against the map, the
+never-send list and the values in the key folders: `tree-scan`, the
+core's `tools/prepush --tree`.
 
 **twin** A window of ordinary activity that looks like an attack's, used
 to test that a rule or an agent stays quiet on it.

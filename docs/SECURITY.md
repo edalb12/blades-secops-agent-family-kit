@@ -112,7 +112,9 @@ moment the profile changes. Do not do it.
    is written at all.
 9. **The report scan.** The report's HTML and the PDF's text, metadata
    and streams are scanned against the whole map before the report is
-   marked ready. A hit holds it.
+   marked ready. A hit holds it. The scan also counts every value in
+   the key folders under `~/.config`, and `~/.openrouter-key`, as a
+   key. Keep nothing but keys and addresses there.
 10. **A person.** The report is a draft marked for a person to approve.
     Nothing an agent concludes changes anything by itself.
 

@@ -52,8 +52,8 @@ All mode 600, in folders of mode 700. No tool prints one.
 | `~/.config/detection-agent/openrouter-key` | Detection's model key | Detection's rule draft |
 | `~/.config/dfir-agent/pseudonyms.json` | the pseudonym map and the never-send list | every agent, the sweep, the scan (`TH_NEVER`, `DET_NEVER`) |
 | `~/.config/dfir-agent/intel.env` | `ABUSEIPDB_KEY`, `GREYNOISE_KEY`; used only with `DFIR_INTEL=1` | DFIR's `ip_reputation` |
-| `~/.config/secops-agent/spend.json` | the spend windows | `spend` |
-| `~/.config/secops-agent/kit.env` | settings the `demo` command exports | `demo` |
+| `~/lab/config/spend.json` | the spend windows | `spend` |
+| `~/lab/config/kit.env` | settings the `demo` command exports | `demo` |
 
 The key file names include "openrouter" whatever endpoint you use: any
 OpenAI-compatible chat completions endpoint works.
@@ -178,7 +178,7 @@ searches. Add your hosts there (lower case) and commit the change.
 
 ## Settings in the environment
 
-`~/.config/secops-agent/kit.env` is read by `demo`; set these there for
+`~/lab/config/kit.env` is read by `demo`; set these there for
 the chain, or in your shell for a command run by hand.
 
 | Setting | Default | Meaning |
@@ -216,7 +216,7 @@ the chain, or in your shell for a command run by hand.
 | `STUB_PACE_S` | 1.0 | seconds between the sample run's steps |
 | `DEMO_ATTACK_FOLLOW_S` | 3600 | how long `demo attack` follows the feed |
 | `IL_PROBE_SCRATCH` | `IL_SCRATCH` | the provider check's scratch folder |
-| `SECOPS_SPEND_FILE` | `~/.config/secops-agent/spend.json` | the spend windows' file |
+| `SECOPS_SPEND_FILE` | `~/lab/config/spend.json` | the spend windows' file |
 | `SECOPS_STATE`, `SECOPS_PUSH_WORDS` | `~/.local/state/secops`, none | the scanner's own state, and the words that accept a flagged push (its pre-push use) |
 | `SECOPS_CORE_RELEASE_COMMIT` | the core's tag | the core commit DFIR's sweep reads the scanner from |
 | `SECOPS_AGENT_CORE` | `~/lab/secops-agent-core` | where Detection's key tools find the core |

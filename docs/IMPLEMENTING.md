@@ -55,7 +55,7 @@ Any OpenAI-compatible chat completions endpoint that supports tool
 calls. The agents were built and scored on `gpt-oss-120b`; another
 model will behave differently and should be judged on your own cases
 before its reports are trusted. Set it in
-`~/.config/secops-agent/kit.env` for the chain, and in the `DFIR_*`,
+`~/lab/config/kit.env` for the chain, and in the `DFIR_*`,
 `TH_*` and `DET_*` settings for runs by hand (docs/CONFIGURATION.md).
 
 A model on your own hardware (served by vLLM, llama.cpp or Ollama behind

@@ -46,7 +46,7 @@ IP.
 
 **"Report writer ready" fails**: `paths.chromium` in
 `~/lab/config/commands.json` and `IL_CHROMIUM` in
-`~/.config/secops-agent/kit.env` must name Chromium's headless shell.
+`~/lab/config/kit.env` must name Chromium's headless shell.
 
 **"Model provider" fails or warns "limiting"**: the endpoint, the model
 name and the key in `kit.env` and `~/.openrouter-key`; or the provider
@@ -99,10 +99,20 @@ Sigma rules or the ATT&CK bundle are not installed
 HTTP 429 for too long. Wait, or use another provider or endpoint.
 
 **"the report is held: a check found a value that must not be shown"**:
-the report scan found a map or never-send value in the report. The run's
+the report scan found one of three things in the report: a map value, a
+never-send value, or a value from a file in a key folder. The run's
 folder has the report; `python3 -I demo/watch_run.py --scan RUN/incident/run`
 (from `~/lab/incidentlead-agent`, with its Python) prints which layer.
 Usually a real name that is missing from the map: add it, and run again.
+
+The scan reads every value in `~/.config/dfir-agent`,
+`~/.config/detection-agent`, `~/.config/threathunter`,
+`~/.config/triage-agent` and `~/.config/secops-agent` as a key, the
+Elastic address among them. So keep only keys there. A plain settings
+file in one of those folders turns each of its values into something no
+report may show: 1.0.0 kept `kit.env` there, and a report that named its
+model was held. `setup/install.sh` moves it to `~/lab/config`
+(docs/RELEASE-NOTES.md).
 
 **The hunt says a host "sent no events"**: that host has no events in
 the window in Elastic, so nothing could be searched there. It is listed

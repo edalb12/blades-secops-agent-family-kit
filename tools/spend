@@ -12,7 +12,7 @@ The chain asks before every live run and runs nothing on any other
 answer. This is a gate on estimates, set before a run; what a run really
 cost is in that run's own model-log.jsonl.
 
-The windows are in ~/.config/secops-agent/spend.json (mode 600).
+The windows are in ~/lab/config/spend.json (mode 600).
 """
 import argparse
 import json
@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 FILE = Path(os.environ.get("SECOPS_SPEND_FILE")
-            or Path.home() / ".config" / "secops-agent" / "spend.json")
+            or Path.home() / "lab" / "config" / "spend.json")
 KEY = re.compile(r"^[a-z][a-z0-9_-]{0,30}$")
 UTC = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 CAP_USD = 100.0

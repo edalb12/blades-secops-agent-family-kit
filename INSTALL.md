@@ -45,6 +45,9 @@ The installer changes nothing outside your home folder. It:
   profiles and an example pseudonym map, for you to edit.
 
 Run it again at any time: what is already there is left as it is.
+To update from an earlier release, `git pull` here and run it again: it
+writes the tools and the `demo` command afresh and moves what a release
+has moved (docs/RELEASE-NOTES.md).
 
 Then put the tools on your PATH:
 
@@ -52,7 +55,7 @@ Then put the tools on your PATH:
     export PATH="$HOME/lab/bin:$PATH"
 
 If the installer said the browser did not install, install Playwright's
-headless shell yourself and name it in `~/.config/secops-agent/kit.env`
+headless shell yourself and name it in `~/lab/config/kit.env`
 (`IL_CHROMIUM`) and in `~/lab/config/commands.json` (`paths.chromium`):
 
     ~/lab/incidentlead-agent/.venv/bin/python3 -m pip install playwright
@@ -152,7 +155,7 @@ nothing at all.
     install -m 600 /dev/null ~/.openrouter-key
     nano ~/.openrouter-key                       (paste the key, one line)
 
-Set the endpoint and the model in `~/.config/secops-agent/kit.env` if
+Set the endpoint and the model in `~/lab/config/kit.env` if
 they are not OpenRouter and `gpt-oss-120b`. For the hunter's and
 Detection's own model runs, see docs/CONFIGURATION.md.
 

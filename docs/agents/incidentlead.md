@@ -85,5 +85,5 @@ Neither is in the live chain.
 
 ## Settings
 
-`~/lab/config/*.json` and `~/.config/secops-agent/kit.env`; see
+`~/lab/config/*.json` and `~/lab/config/kit.env`; see
 docs/CONFIGURATION.md.

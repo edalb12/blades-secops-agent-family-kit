@@ -57,6 +57,10 @@ detection-agent:agents/detection
 triage-agent:agents/triage
 incidentlead-agent:agents/incidentlead"
 VERSION="$(cat "$KIT/VERSION")"
+# The components' commits are 1.0.0's: nothing inside them has changed
+# since, so their IDs and every pin that names one stay the same.
+REPO_VERSION="1.0.0"
+say "SecOps-Agent Family $VERSION"
 CORE_VERSION="$(python3 - "$KIT/core/pyproject.toml" <<'PY'
 import sys, tomllib
 print(tomllib.load(open(sys.argv[1], "rb"))["project"]["version"])
@@ -102,7 +106,7 @@ make_repo() {   # NAME SOURCE
   GIT_COMMITTER_NAME="SecOps-Agent Family" GIT_COMMITTER_EMAIL="kit@secops-agent-family.invalid" \
   GIT_COMMITTER_DATE="2026-12-08T00:00:00+0000" \
     kgit -C "$dst" -c commit.gpgsign=false -c core.hooksPath=/dev/null \
-      commit -q -m "SecOps-Agent Family $VERSION: $name"
+      commit -q -m "SecOps-Agent Family $REPO_VERSION: $name"
   got="$(kgit -C "$dst" rev-parse HEAD)"
   want="$(python3 - "$KIT/setup/commits.json" "$name" <<'PY'
 import json, sys
@@ -221,7 +225,22 @@ place() {   # SOURCE DEST MODE
 for f in watch-live.json intake-live.json hops-live.json commands.json; do
   place "$KIT/examples/config/$f" "$LAB/config/$f" 600
 done
-place "$KIT/examples/kit.env" "$HOME/.config/secops-agent/kit.env" 600
+# 1.0.0 kept these two files in ~/.config/secops-agent, a folder the value
+# scan reads as key files, so every setting in them became a value that no
+# report may show. They live in ~/lab/config now; an old one is moved.
+for f in kit.env spend.json; do
+  old="$HOME/.config/secops-agent/$f"
+  if [[ -f "$old" ]]; then
+    if [[ -e "$LAB/config/$f" ]]; then
+      mv "$old" "$LAB/config/$f.from-1.0.0"
+      say "$old moved to $LAB/config/$f.from-1.0.0 ($LAB/config/$f is already there)"
+    else
+      mv "$old" "$LAB/config/$f"
+      say "$old moved to $LAB/config/$f"
+    fi
+  fi
+done
+place "$KIT/examples/kit.env" "$LAB/config/kit.env" 600
 place "$KIT/examples/backtest-exclude.tsv" "$LAB/evals/backtest-exclude.tsv" 600
 for p in lab-elastic lab-alerts; do
   place "$KIT/examples/profiles/$p.yml" "$HOME/.local/state/secops-agent/profiles/$p.yml" 600
@@ -239,7 +258,7 @@ say "== the demo command"
 DEMO="$LAB/bin/demo"
 cat > "$DEMO" <<EOF
 #!/bin/sh
-[ -f "\$HOME/.config/secops-agent/kit.env" ] && . "\$HOME/.config/secops-agent/kit.env"
+[ -f "\$HOME/lab/config/kit.env" ] && . "\$HOME/lab/config/kit.env"
 DEMO_COMMANDS="\${DEMO_COMMANDS:-\$HOME/lab/config/commands.json}"; export DEMO_COMMANDS
 exec "\$HOME/lab/incidentlead-agent/.venv/bin/python3" -E -s \\
   "\$HOME/lab/incidentlead-agent/demo/console/democtl.py" "\$@"
